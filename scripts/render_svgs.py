@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Render SP Firefly v6 — Dreamy Anime Starlight (二次元星穹梦境风) Dark & Light Profile SVGs.
+"""Render SP Firefly v8 — Lush Anime Starlight Dreamscape (二次元星穹梦境精修版).
 
-Design language:
-- Authentic Japanese anime / Honkai: Star Rail dreamscape atmosphere (velvet twilight sky / sunlit cloud-sakura light)
-- No harsh RGB neon or cold developer wireframe grids: replaced with soft bokeh orbs, diagonal starlight beams,
-  delicate shooting stars, and ethereal translucent pearl-white + ice-sky-blue + wisteria-sakura butterflies
-- Pure Python stdlib (zero pip dependencies), live Base64 GitHub avatar + floating transparent Q-version chibi sprite
+Highlights:
+- Layered anime sky: multi-stop twilight/sunlit gradients, flowing translucent aurora silk veils,
+  Gaussian-blurred dreamy bokeh light blooms, delicate crescent moon & celestial arcs,
+  drifting luminous sakura/starlight petals, shooting stars & twinkling ✦ stars
+- Beautified content typography & glass UI: luminous title fill, frosted quote plaque with starlight
+  ornaments, crisp mini vector icons in every Bento KPI tile, vertical HUD dividers, iridescent 3D CTA pill
+- Real stained-glass butterfly extracted directly from user's artwork + floating Q-version chibi + live avatar
 """
 
 from __future__ import annotations
@@ -36,71 +38,46 @@ def load_butterfly_data_uri() -> str | None:
     return load_asset_data_uri("butterfly-1.png")
 
 
-def render_real_butterfly(
-    cx: float,
-    cy: float,
-    size: float,
-    rotate: float,
-    prefix: str,
-    t: dict[str, Any],
-    opacity: float = 0.96,
-    flip_x: bool = False,
-    float_cls: str = "",
-    glow: bool = True,
-) -> str:
-    """Place the real stained-glass anime butterfly extracted from the user's SP Firefly artwork via <use>."""
-    aspect = 126.0 / 136.0
-    w = size
-    h = size * aspect
-    sx = -w / 136.0 if flip_x else w / 136.0
-    sy = h / 126.0
-    halo = (
-        f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{size * 0.62:.1f}" fill="url(#{prefix}-bfGlow)" opacity="{opacity * 0.52:.2f}"/>'
-        if glow
-        else ""
-    )
-    outer_open = f'<g class="{float_cls}">' if float_cls else ""
-    outer_close = "</g>" if float_cls else ""
-    return (
-        f"{outer_open}{halo}"
-        f'<g transform="translate({cx:.1f},{cy:.1f}) rotate({rotate:.1f}) scale({sx:.4f},{sy:.4f}) translate(-68,-63)" opacity="{opacity:.2f}">'
-        f'<use href="#{prefix}-realBf"/>'
-        f"</g>{outer_close}"
-    )
-
-
 THEMES: dict[str, dict[str, Any]] = {
     "dark": {
-        # Velvet Anime Starlight Sky (Penacony Dreamscape / Makoto Shinkai twilight indigo-violet)
-        "bg_0": "#0e1328",
-        "bg_1": "#171f3f",
-        "bg_2": "#1c1c3e",
-        "surface": "#161f3d",
-        "surface_2": "#1e294e",
-        "surface_opacity": "0.76",
+        # Rich Makoto Shinkai / Penacony Dreamscape Velvet Twilight Sky
+        "bg_0": "#0b1026",
+        "bg_1": "#151d40",
+        "bg_2": "#1f1d45",
+        "bg_3": "#141936",
+        "surface": "#151e3e",
+        "surface_2": "#1d2850",
+        "surface_opacity": "0.74",
         "border": "#c4b5fd",
-        "border_opacity": "0.24",
+        "border_opacity": "0.26",
         "rim_light": "#f0f9ff",
-        "rim_opacity": "0.42",
+        "rim_opacity": "0.48",
         "accent_border": "#93c5fd",
-        "accent_border_opacity": "0.48",
+        "accent_border_opacity": "0.52",
         "ray_color": "#e0f2fe",
-        "ray_opacity": "0.055",
+        "ray_opacity": "0.05",
+        "cloud_color": "#313b72",
+        "cloud_opacity": "0.26",
+        "arc_color": "#dbeafe",
+        "arc_opacity": "0.14",
         "constellation": "#e0e7ff",
         "constellation_op": "0.26",
         "text_primary": "#f8fafc",
         "text_secondary": "#dbeafe",
-        "text_muted": "#9eb0d4",
-        # Luminous Pastel Anime Palette (Pearl White · Ice Sky · Wisteria Lavender · Sakura Mist · Moon Mint)
-        "sky": "#93c5fd",          # Clear Anime Sky Blue
-        "ice": "#bae6fd",          # Luminous Butterfly Ice-Blue
-        "mint": "#6ee7d8",         # Soft Firefly Dream Aqua
-        "wisteria": "#c4b5fd",     # Ethereal Wisteria Lavender
-        "sakura": "#fbcfe8",       # Soft Sakura Petal Pink
-        "sakura_deep": "#f472b6",  # Rosy Blush Highlight
-        "pearl": "#ffffff",        # Pure Luminous White Core
-        "starlight": "#fef08a",    # Soft Champagne Starlight
-        # Backwards-compatible aliases for config accents
+        "text_muted": "#9cb0d6",
+        "title_0": "#ffffff",
+        "title_1": "#dbeafe",
+        "title_2": "#f5d0fe",
+        # Luminous Pastel Anime Palette
+        "sky": "#93c5fd",
+        "ice": "#bae6fd",
+        "mint": "#6ee7d8",
+        "wisteria": "#c4b5fd",
+        "sakura": "#fbcfe8",
+        "sakura_deep": "#f472b6",
+        "pearl": "#ffffff",
+        "starlight": "#fef08a",
+        # Aliases
         "emerald": "#6ee7d8",
         "aqua": "#93c5fd",
         "cyan": "#7dd3fc",
@@ -108,67 +85,71 @@ THEMES: dict[str, dict[str, Any]] = {
         "lilac": "#c4b5fd",
         "rose": "#fbcfe8",
         "gold": "#fef08a",
-        "pill_bg": "#1b2548",
-        "pill_stroke": "#3b4c7a",
+        "pill_bg": "#1a254b",
+        "pill_stroke": "#3c4f82",
         "pill_text": "#eff6ff",
-        "quote_bg": "#192244",
-        "quote_border": "#3b4d7c",
-        "track_bg": "#212d54",
+        "quote_bg": "#182246",
+        "quote_border": "#42558a",
+        "track_bg": "#212e58",
         "bokeh_1": "#7dd3fc",
         "bokeh_2": "#c4b5fd",
         "bokeh_3": "#fbcfe8",
         "bokeh_4": "#99f6e4",
-        "glow_op_1": "0.22",
-        "glow_op_2": "0.19",
-        "glow_op_3": "0.15",
-        "slab_shadow": "#070a18",
-        "slab_top": "#182243",
-        "slab_left": "#111934",
-        "slab_right": "#0c1228",
+        "glow_op_1": "0.25",
+        "glow_op_2": "0.21",
+        "glow_op_3": "0.17",
+        "slab_shadow": "#060916",
+        "slab_top": "#182245",
+        "slab_left": "#111936",
+        "slab_right": "#0c122a",
         "slab_stroke": "#93c5fd",
-        # 5-tier Dreamy Anime Crystal Scale (NO harsh neon magenta!)
-        # Twilight Slate -> Soft Periwinkle -> Anime Sky Ice -> Firefly Dream Mint -> Sakura-Pearl Starlight
         "prism": {
-            "NONE": ("#212c52", "#182140", "#121933"),
-            "FIRST_QUARTILE": ("#8b9cf9", "#6d7fe8", "#5566cc"),
+            "NONE": ("#212d54", "#182142", "#121934"),
+            "FIRST_QUARTILE": ("#8c9dfa", "#6d7fe9", "#5566cc"),
             "SECOND_QUARTILE": ("#7dd3fc", "#49b2f5", "#2d90d6"),
             "THIRD_QUARTILE": ("#7bf0df", "#3cd2be", "#24ad9c"),
             "FOURTH_QUARTILE": ("#ffe4f2", "#f5a3d0", "#c882d6"),
         },
-        "legend_colors": ["#212c52", "#8b9cf9", "#7dd3fc", "#7bf0df", "#f9c6e2"],
-        "star_badge_bg": "#222a52",
+        "legend_colors": ["#212d54", "#8c9dfa", "#7dd3fc", "#7bf0df", "#f9c6e2"],
+        "star_badge_bg": "#232b56",
         "star_badge_stroke": "#fbcfe8",
         "star_badge_text": "#fef08a",
-        "ribbon_opacity": "0.46",
-        "watermark_opacity": "0.10",
-        "badge_bg": "#151d3a",
-        "badge_kicker_bg": "#1e294e",
-        "badge_border": "#3c4e7e",
+        "ribbon_opacity": "0.50",
+        "badge_bg": "#151e3d",
+        "badge_kicker_bg": "#1f2b54",
+        "badge_border": "#3f5388",
         "badge_text": "#f8fafc",
         "badge_kicker_text": "#bfdbfe",
     },
     "light": {
-        # Sunlit Anime Cloud & Sakura Mist Sky (晴空云樱二次元风)
+        # Ethereal Sunlit Cloud & Sakura Sky (晴空云樱二次元风)
         "bg_0": "#fcfdff",
-        "bg_1": "#f0f6ff",
-        "bg_2": "#fdf2f8",
+        "bg_1": "#eef5ff",
+        "bg_2": "#f6f0ff",
+        "bg_3": "#fdf2f8",
         "surface": "#ffffff",
         "surface_2": "#f5f8ff",
-        "surface_opacity": "0.88",
-        "border": "#c7d6f2",
-        "border_opacity": "0.82",
+        "surface_opacity": "0.86",
+        "border": "#c5d6f4",
+        "border_opacity": "0.85",
         "rim_light": "#ffffff",
-        "rim_opacity": "0.95",
+        "rim_opacity": "0.96",
         "accent_border": "#60a5fa",
-        "accent_border_opacity": "0.45",
+        "accent_border_opacity": "0.48",
         "ray_color": "#ffffff",
-        "ray_opacity": "0.45",
+        "ray_opacity": "0.52",
+        "cloud_color": "#ffffff",
+        "cloud_opacity": "0.68",
+        "arc_color": "#818cf8",
+        "arc_opacity": "0.16",
         "constellation": "#818cf8",
         "constellation_op": "0.24",
-        "text_primary": "#1e2540",
+        "text_primary": "#1d2440",
         "text_secondary": "#3b4768",
-        "text_muted": "#6b799c",
-        # Clear Pastel-Jewel Light Palette (high legibility + dreamy anime softness)
+        "text_muted": "#68779c",
+        "title_0": "#1e2952",
+        "title_1": "#31427d",
+        "title_2": "#6d3fa0",
         "sky": "#3b82f6",
         "ice": "#38bdf8",
         "mint": "#14b8a6",
@@ -184,19 +165,19 @@ THEMES: dict[str, dict[str, Any]] = {
         "lilac": "#8b5cf6",
         "rose": "#ec4899",
         "gold": "#f59e0b",
-        "pill_bg": "#f0f5ff",
-        "pill_stroke": "#c8daf7",
-        "pill_text": "#283966",
-        "quote_bg": "#f7f9ff",
-        "quote_border": "#d6e2f7",
-        "track_bg": "#e6edf9",
+        "pill_bg": "#f1f6ff",
+        "pill_stroke": "#c7daf8",
+        "pill_text": "#273866",
+        "quote_bg": "#f8faff",
+        "quote_border": "#d4e1f8",
+        "track_bg": "#e5edf9",
         "bokeh_1": "#7dd3fc",
         "bokeh_2": "#c4b5fd",
         "bokeh_3": "#f9a8d4",
         "bokeh_4": "#99f6e4",
-        "glow_op_1": "0.20",
-        "glow_op_2": "0.18",
-        "glow_op_3": "0.16",
+        "glow_op_1": "0.22",
+        "glow_op_2": "0.20",
+        "glow_op_3": "0.18",
         "slab_shadow": "#b4c3e0",
         "slab_top": "#eef3fc",
         "slab_left": "#dfe8f7",
@@ -213,12 +194,11 @@ THEMES: dict[str, dict[str, Any]] = {
         "star_badge_bg": "#fdf2f8",
         "star_badge_stroke": "#f9a8d4",
         "star_badge_text": "#be185d",
-        "ribbon_opacity": "0.38",
-        "watermark_opacity": "0.11",
+        "ribbon_opacity": "0.42",
         "badge_bg": "#ffffff",
         "badge_kicker_bg": "#f1f6ff",
-        "badge_border": "#cad9f2",
-        "badge_text": "#1e2540",
+        "badge_border": "#c9d9f3",
+        "badge_text": "#1d2440",
         "badge_kicker_text": "#4c5c85",
     },
 }
@@ -231,16 +211,12 @@ SHARED_CSS = """
     @media (prefers-reduced-motion: no-preference) {
       .bf-float { animation: bfFloat 6.2s ease-in-out infinite; }
       .bf-float-slow { animation: bfFloat 7.8s ease-in-out 1.4s infinite; }
-      .bf-wings {
-        transform-box: fill-box;
-        transform-origin: center;
-        animation: wingBreathe 4.2s ease-in-out infinite;
-      }
       .ring-orbit {
         transform-box: fill-box;
         transform-origin: center;
         animation: orbitSpin 32s linear infinite;
       }
+      .petal-drift { animation: petalDrift 8.5s ease-in-out infinite; }
       .mote-a { animation: pulseSoft 4.2s ease-in-out infinite; }
       .mote-b { animation: pulseSoft 5.4s ease-in-out 1.3s infinite; }
       .mote-c { animation: pulseSoft 4.8s ease-in-out 2.5s infinite; }
@@ -259,9 +235,9 @@ SHARED_CSS = """
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-4.5px); }
     }
-    @keyframes wingBreathe {
-      0%, 100% { transform: scaleX(1); }
-      50% { transform: scaleX(0.91); }
+    @keyframes petalDrift {
+      0%, 100% { transform: translate(0px, 0px); opacity: 0.72; }
+      50% { transform: translate(4px, 5px); opacity: 0.36; }
     }
     @keyframes orbitSpin {
       from { transform: rotate(0deg); }
@@ -310,7 +286,6 @@ def render_sparkle(
     opacity: float = 0.92,
     cls: str = "twinkle-a",
 ) -> str:
-    """Delicate 4-point anime star twinkle (✦)."""
     ri = r * 0.21
     pts = (
         f"{cx:.1f},{cy - r:.1f} {cx + ri:.1f},{cy - ri:.1f} "
@@ -320,58 +295,149 @@ def render_sparkle(
     )
     return (
         f'<g class="{cls}">'
-        f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r * 1.6:.1f}" fill="{color}" opacity="{opacity * 0.22:.2f}"/>'
+        f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r * 1.65:.1f}" fill="{color}" opacity="{opacity * 0.22:.2f}"/>'
         f'<polygon points="{pts}" fill="{color}" opacity="{opacity:.2f}"/>'
         f"</g>"
     )
 
 
-def render_shooting_star(x1: float, y1: float, x2: float, y2: float, p: str, t: dict[str, Any], opacity: float = 0.55) -> str:
-    """Subtle anime shooting star streak across the dreamy sky."""
+def render_petal(cx: float, cy: float, scale: float, rot: float, color: str, opacity: float = 0.52) -> str:
+    """Delicate drifting anime sakura / starlight petal."""
     return (
-        f'<g opacity="{opacity:.2f}">'
-        f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="url(#{p}-shootGrad)" stroke-width="1.35" stroke-linecap="round"/>'
-        f'<circle cx="{x2:.1f}" cy="{y2:.1f}" r="1.8" fill="{t["pearl"]}"/>'
-        f'<circle cx="{x2:.1f}" cy="{y2:.1f}" r="4.8" fill="{t["ice"]}" opacity="0.35"/>'
+        f'<g transform="translate({cx:.1f},{cy:.1f}) rotate({rot:.1f}) scale({scale:.2f})" opacity="{opacity:.2f}">'
+        f'<path d="M 0,-7 C 5,-4 5,4 0,7 C -5,4 -5,-4 0,-7 Z" fill="{color}"/>'
         f"</g>"
     )
 
 
-def render_anime_sky_backdrop(W: int, H: int, p: str, t: dict[str, Any], seed: int = 0) -> str:
-    """Dreamy anime sky atmosphere: soft diagonal starlight rays, dreamy bokeh bubbles, tiny twinkling stars."""
-    # Soft diagonal moonbeam / sunlight rays
+def render_shooting_star(x1: float, y1: float, x2: float, y2: float, p: str, t: dict[str, Any], opacity: float = 0.62) -> str:
+    return (
+        f'<g opacity="{opacity:.2f}">'
+        f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="url(#{p}-shootGrad)" stroke-width="1.4" stroke-linecap="round"/>'
+        f'<circle cx="{x2:.1f}" cy="{y2:.1f}" r="1.9" fill="{t["pearl"]}"/>'
+        f'<circle cx="{x2:.1f}" cy="{y2:.1f}" r="5.2" fill="{t["ice"]}" opacity="0.38"/>'
+        f"</g>"
+    )
+
+
+def render_crescent_moon(cx: float, cy: float, r: float, p: str, t: dict[str, Any], opacity: float = 0.55) -> str:
+    """Delicate glowing anime crescent moon ornament."""
+    return (
+        f'<g transform="translate({cx:.1f},{cy:.1f})" opacity="{opacity:.2f}">'
+        f'<circle cx="0" cy="0" r="{r * 1.9:.1f}" fill="url(#{p}-orbSakura)" opacity="0.65"/>'
+        f'<path d="M {r * 0.25:.1f},{-r:.1f} A {r:.1f},{r:.1f} 0 1,0 {r * 0.25:.1f},{r:.1f} '
+        f'A {r * 0.78:.1f},{r * 0.78:.1f} 0 1,1 {r * 0.25:.1f},{-r:.1f} Z" fill="{t["pearl"]}"/>'
+        f"</g>"
+    )
+
+
+def render_dreamscape_backdrop(W: int, H: int, p: str, t: dict[str, Any], variant: str = "hero") -> str:
+    """Rich layered anime sky: aurora silk veils, soft Gaussian bokeh, celestial arcs, clouds, petals & starfield."""
+    # 1. Flowing translucent aurora silk waves across the sky
+    if variant == "hero":
+        aurora = (
+            f'<path d="M -20,{H * 0.74:.1f} C 160,{H * 0.36:.1f} 340,{H * 0.88:.1f} 540,{H * 0.42:.1f} '
+            f'C 670,{H * 0.14:.1f} 760,{H * 0.48:.1f} {W + 20},{H * 0.26:.1f} L {W + 20},{H + 10} L -20,{H + 10} Z" '
+            f'fill="url(#{p}-auroraSilk)" opacity="0.45"/>'
+        )
+        arcs = (
+            f'<circle cx="510" cy="118" r="142" fill="none" stroke="{t["arc_color"]}" stroke-opacity="{t["arc_opacity"]}" stroke-width="0.9" stroke-dasharray="4 7"/>'
+            f'<circle cx="510" cy="118" r="196" fill="none" stroke="{t["arc_color"]}" stroke-opacity="{float(t["arc_opacity"]) * 0.7:.3f}" stroke-width="0.7"/>'
+        )
+        clouds = (
+            f'<path d="M -10,{H} Q 75,{H - 28} 165,{H - 12} Q 245,{H - 36} 345,{H - 14} Q 430,{H - 24} 520,{H - 8} '
+            f'Q 640,{H - 32} 755,{H - 14} Q 810,{H - 22} {W + 10},{H - 8} L {W + 10},{H + 4} L -10,{H + 4} Z" '
+            f'fill="{t["cloud_color"]}" opacity="{t["cloud_opacity"]}"/>'
+        )
+        petals = (
+            render_petal(352, 54, 0.75, 28, t["sakura"], 0.62)
+            + render_petal(412, 178, 0.65, -24, t["ice"], 0.58)
+            + render_petal(562, 48, 0.70, 42, t["sakura"], 0.56)
+            + render_petal(824, 134, 0.68, -32, t["wisteria"], 0.54)
+            + render_petal(204, 50, 0.55, 18, t["sakura"], 0.48)
+        )
+    elif variant == "bento":
+        aurora = (
+            f'<path d="M -20,{H * 0.25:.1f} C 200,{H * 0.62:.1f} 420,{H * 0.14:.1f} 640,{H * 0.58:.1f} '
+            f'C 740,{H * 0.76:.1f} 800,{H * 0.48:.1f} {W + 20},{H * 0.42:.1f} L {W + 20},{H + 10} L -20,{H + 10} Z" '
+            f'fill="url(#{p}-auroraSilk)" opacity="0.34"/>'
+        )
+        arcs = (
+            f'<circle cx="780" cy="240" r="165" fill="none" stroke="{t["arc_color"]}" stroke-opacity="{t["arc_opacity"]}" stroke-width="0.85" stroke-dasharray="3 6"/>'
+            f'<circle cx="80" cy="40" r="120" fill="none" stroke="{t["arc_color"]}" stroke-opacity="{float(t["arc_opacity"]) * 0.75:.3f}" stroke-width="0.7"/>'
+        )
+        clouds = (
+            f'<path d="M -10,{H} Q 120,{H - 22} 250,{H - 9} Q 420,{H - 28} 580,{H - 10} Q 720,{H - 26} {W + 10},{H - 10} L {W + 10},{H + 4} L -10,{H + 4} Z" '
+            f'fill="{t["cloud_color"]}" opacity="{float(t["cloud_opacity"]) * 0.8:.2f}"/>'
+        )
+        petals = (
+            render_petal(416, 36, 0.62, 22, t["sakura"], 0.52)
+            + render_petal(818, 118, 0.68, -28, t["ice"], 0.50)
+            + render_petal(20, 214, 0.60, 35, t["wisteria"], 0.48)
+        )
+    else:  # terrain
+        aurora = (
+            f'<path d="M -20,{H * 0.56:.1f} C 180,{H * 0.18:.1f} 380,{H * 0.66:.1f} 590,{H * 0.28:.1f} '
+            f'C 700,{H * 0.10:.1f} 780,{H * 0.34:.1f} {W + 20},{H * 0.20:.1f} L {W + 20},{H + 10} L -20,{H + 10} Z" '
+            f'fill="url(#{p}-auroraSilk)" opacity="0.42"/>'
+        )
+        arcs = (
+            f'<circle cx="420" cy="310" r="265" fill="none" stroke="{t["arc_color"]}" stroke-opacity="{t["arc_opacity"]}" stroke-width="0.9" stroke-dasharray="5 8"/>'
+            f'<circle cx="718" cy="100" r="88" fill="none" stroke="{t["arc_color"]}" stroke-opacity="{t["arc_opacity"]}" stroke-width="0.75" stroke-dasharray="2 5"/>'
+        )
+        clouds = (
+            f'<path d="M -10,{H} Q 95,{H - 36} 210,{H - 16} Q 340,{H - 42} 475,{H - 18} '
+            f'Q 610,{H - 38} 740,{H - 16} Q 800,{H - 26} {W + 10},{H - 12} L {W + 10},{H + 4} L -10,{H + 4} Z" '
+            f'fill="{t["cloud_color"]}" opacity="{t["cloud_opacity"]}"/>'
+        )
+        petals = (
+            render_petal(56, 62, 0.72, 24, t["sakura"], 0.62)
+            + render_petal(356, 54, 0.66, -18, t["ice"], 0.56)
+            + render_petal(616, 62, 0.70, 36, t["sakura"], 0.60)
+            + render_petal(808, 152, 0.68, -26, t["wisteria"], 0.55)
+            + render_petal(286, 258, 0.58, 30, t["sakura"], 0.48)
+        )
+
+    # 2. Soft diagonal sunlight / moonbeam shafts
     rays = (
-        f'<polygon points="{110 + seed * 15},0 {230 + seed * 15},0 {120 + seed * 15},{H} {10 + seed * 15},{H}" fill="{t["ray_color"]}" opacity="{t["ray_opacity"]}"/>'
-        f'<polygon points="{440 - seed * 20},0 {585 - seed * 20},0 {450 - seed * 20},{H} {315 - seed * 20},{H}" fill="{t["ray_color"]}" opacity="{t["ray_opacity"]}"/>'
-        f'<polygon points="{690},0 {770},0 {650},{H} {570},{H}" fill="{t["ray_color"]}" opacity="{t["ray_opacity"]}"/>'
+        f'<polygon points="105,0 225,0 110,{H} -10,{H}" fill="{t["ray_color"]}" opacity="{t["ray_opacity"]}"/>'
+        f'<polygon points="435,0 575,0 440,{H} 305,{H}" fill="{t["ray_color"]}" opacity="{t["ray_opacity"]}"/>'
+        f'<polygon points="685,0 765,0 645,{H} 565,{H}" fill="{t["ray_color"]}" opacity="{t["ray_opacity"]}"/>'
     )
-    # Soft bokeh light circles (iconic anime background depth)
-    bokeh_list = [
-        (76, 48, 18, t["bokeh_1"], 0.11),
-        (162, H - 36, 26, t["bokeh_3"], 0.10),
-        (348, 52, 14, t["bokeh_2"], 0.12),
-        (492, H - 44, 22, t["bokeh_4"], 0.10),
-        (648, 42, 20, t["bokeh_1"], 0.11),
-        (788, H - 52, 28, t["bokeh_2"], 0.12),
-        (264, H * 0.56, 11, t["bokeh_3"], 0.11),
-        (586, H * 0.44, 13, t["bokeh_1"], 0.10),
+
+    # 3. Real soft Gaussian-blurred anime bokeh bubbles (dreamy depth, zero harsh circles!)
+    bokeh_pts = [
+        (74, 48, 20, t["bokeh_1"], 0.26),
+        (164, H - 34, 28, t["bokeh_3"], 0.22),
+        (348, 52, 16, t["bokeh_2"], 0.24),
+        (492, H - 42, 24, t["bokeh_4"], 0.22),
+        (652, 42, 22, t["bokeh_1"], 0.24),
+        (788, H - 52, 30, t["bokeh_2"], 0.24),
+        (264, H * 0.54, 13, t["bokeh_3"], 0.22),
+        (586, H * 0.42, 15, t["bokeh_1"], 0.20),
     ]
-    bokeh = "".join(
-        f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{br}" fill="{bc}" opacity="{bo:.2f}"/>'
-        f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{br}" fill="none" stroke="{t["pearl"]}" stroke-opacity="{bo * 0.9:.2f}" stroke-width="0.7"/>'
-        for bx, by, br, bc, bo in bokeh_list
+    bokeh = (
+        f'<g filter="url(#{p}-softBlur)">'
+        + "".join(
+            f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{br}" fill="{bc}" opacity="{bo:.2f}"/>'
+            for bx, by, br, bc, bo in bokeh_pts
+        )
+        + "</g>"
     )
-    # Fine ambient starfield dots
+
+    # 4. Crisp ambient starfield dust
     stars = [
-        (42, 62, 1.1), (128, 38, 0.9), (218, 54, 1.2), (312, 34, 1.0),
-        (408, 46, 1.3), (528, 36, 0.9), (624, 58, 1.1), (748, 44, 1.2),
-        (806, 86, 1.0), (54, H - 28, 1.1), (288, H - 24, 0.9), (618, H - 28, 1.2),
+        (42, 62, 1.15), (128, 38, 0.9), (218, 54, 1.25), (312, 34, 1.0),
+        (408, 46, 1.3), (528, 36, 0.95), (624, 58, 1.15), (748, 44, 1.25),
+        (806, 86, 1.05), (54, H - 28, 1.1), (288, H - 24, 0.95), (618, H - 28, 1.2),
+        (158, 86, 0.85), (468, 82, 0.9), (712, 66, 1.0),
     ]
     star_dots = "".join(
-        f'<circle cx="{sx}" cy="{sy:.1f}" r="{sr}" fill="{t["constellation"]}" opacity="0.42"/>'
+        f'<circle cx="{sx}" cy="{sy:.1f}" r="{sr}" fill="{t["pearl"]}" opacity="0.48"/>'
         for sx, sy, sr in stars
     )
-    return f"<g>{rays}{bokeh}{star_dots}</g>"
+
+    return f'<g>{aurora}{rays}{arcs}{bokeh}{clouds}{star_dots}<g class="petal-drift">{petals}</g></g>'
 
 
 def render_constellation(points: list[tuple[float, float]], edges: list[tuple[int, int]], t: dict[str, Any]) -> str:
@@ -383,91 +449,76 @@ def render_constellation(points: list[tuple[float, float]], edges: list[tuple[in
         for i, j in edges
     )
     stars = "".join(
-        f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1.45" fill="{t["pearl"]}" opacity="0.72"/>'
+        f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1.45" fill="{t["pearl"]}" opacity="0.75"/>'
         for x, y in points
     )
     return f"<g>{lines}{stars}</g>"
 
 
-def render_anime_butterfly(
-    tx: float,
-    ty: float,
-    scale: float,
+def render_real_butterfly(
+    cx: float,
+    cy: float,
+    size: float,
     rotate: float,
     prefix: str,
     t: dict[str, Any],
-    opacity: float = 0.95,
-    detailed: bool = True,
+    opacity: float = 0.96,
+    flip_x: bool = False,
     float_cls: str = "",
-    breathe: bool = False,
+    glow: bool = True,
 ) -> str:
-    """Luminous Anime Dreamscape Butterfly — pure pearl-white glowing core radiating into crystal ice-blue & soft wisteria-sakura wings."""
-    veins = ""
-    if detailed:
-        veins = f"""
-        <!-- Luminous Inner Pearl Glow on Wings -->
-        <path d="M -2,-2 C -9,-13 -20,-16 -25,-10 C -20,-9 -11,-6 -2,-1 Z" fill="{t['pearl']}" opacity="0.62"/>
-        <path d="M 2,-2 C 9,-13 20,-16 25,-10 C 20,-9 11,-6 2,-1 Z" fill="{t['pearl']}" opacity="0.62"/>
-        <path d="M -2,2 C -8,6 -13,12 -11,16 C -8,14 -4,9 -2,3 Z" fill="{t['pearl']}" opacity="0.45"/>
-        <path d="M 2,2 C 8,6 13,12 11,16 C 8,14 4,9 2,3 Z" fill="{t['pearl']}" opacity="0.45"/>
-        <!-- Delicate Starlight Wing Veins -->
-        <path d="M -2,-1 C -11,-11 -22,-13 -28,-9 M -2,0 C -11,-4 -20,-4 -24,0"
-              fill="none" stroke="{t['pearl']}" stroke-width="0.75" stroke-opacity="0.85" stroke-linecap="round"/>
-        <path d="M 2,-1 C 11,-11 22,-13 28,-9 M 2,0 C 11,-4 20,-4 24,0"
-              fill="none" stroke="{t['pearl']}" stroke-width="0.75" stroke-opacity="0.85" stroke-linecap="round"/>
-        <!-- Soft Glowing Dew Pearls on Wing Tips -->
-        <circle cx="-19" cy="-8" r="2.2" fill="{t['pearl']}" opacity="0.92"/>
-        <circle cx="19" cy="-8" r="2.2" fill="{t['pearl']}" opacity="0.92"/>
-        <circle cx="-12" cy="11" r="1.4" fill="{t['sakura']}" opacity="0.90"/>
-        <circle cx="12" cy="11" r="1.4" fill="{t['sakura']}" opacity="0.90"/>
-        <!-- Delicate Curved Antennae -->
-        <path d="M -1,-5 C -4,-12 -7,-15 -10,-16 M 1,-5 C 4,-12 7,-15 10,-16"
-              fill="none" stroke="{t['ice']}" stroke-width="0.8" stroke-linecap="round" opacity="0.88"/>
-        <circle cx="-10" cy="-16" r="1.15" fill="{t['pearl']}"/>
-        <circle cx="10" cy="-16" r="1.15" fill="{t['pearl']}"/>"""
-
-    wing_cls = ' class="bf-wings"' if breathe else ""
+    aspect = 126.0 / 136.0
+    w = size
+    h = size * aspect
+    sx = -w / 136.0 if flip_x else w / 136.0
+    sy = h / 126.0
+    halo = (
+        f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{size * 0.64:.1f}" fill="url(#{prefix}-bfGlow)" opacity="{opacity * 0.56:.2f}"/>'
+        if glow
+        else ""
+    )
     outer_open = f'<g class="{float_cls}">' if float_cls else ""
     outer_close = "</g>" if float_cls else ""
+    return (
+        f"{outer_open}{halo}"
+        f'<g transform="translate({cx:.1f},{cy:.1f}) rotate({rotate:.1f}) scale({sx:.4f},{sy:.4f}) translate(-68,-63)" opacity="{opacity:.2f}">'
+        f'<use href="#{prefix}-realBf"/>'
+        f"</g>{outer_close}"
+    )
 
-    return f"""
-    {outer_open}<g transform="translate({tx:.1f},{ty:.1f}) rotate({rotate:.1f}) scale({scale:.3f})" opacity="{opacity:.2f}">
-      <!-- Ethereal Moonlight Halo -->
-      <circle cx="0" cy="0" r="32" fill="url(#{prefix}-bfGlow)" opacity="0.65"/>
-      <g{wing_cls}>
-        <!-- Outer Translucent Moonlight Silk Veil -->
-        <path d="M -1,-1 C -9,-21 -29,-27 -36,-14 C -39,-4 -29,6 -17,6 C -9,6 -4,3 -1,1 Z"
-              fill="url(#{prefix}-wingUpper)" opacity="0.34"/>
-        <path d="M 1,-1 C 9,-21 29,-27 36,-14 C 39,-4 29,6 17,6 C 9,6 4,3 1,1 Z"
-              fill="url(#{prefix}-wingUpper)" opacity="0.34"/>
-        <path d="M -1,2 C -14,3 -25,11 -22,22 C -19,28 -11,26 -6,19 C -5,24 -3,27 -2,25 C -2,18 -1,10 -1,2 Z"
-              fill="url(#{prefix}-wingLower)" opacity="0.34"/>
-        <path d="M 1,2 C 14,3 25,11 22,22 C 19,28 11,26 6,19 C 5,24 3,27 2,25 C 2,18 1,10 1,2 Z"
-              fill="url(#{prefix}-wingLower)" opacity="0.34"/>
 
-        <!-- Upper Forewings: Pure Luminous Pearl Core -> Crystal Ice Sky Blue -->
-        <path d="M -1,-1 C -8,-18 -26,-23 -32,-12 C -35,-4 -26,4 -16,4 C -9,4 -4,2 -1,1 Z"
-              fill="url(#{prefix}-wingUpper)" stroke="{t['pearl']}" stroke-opacity="0.78" stroke-width="0.9"/>
-        <path d="M 1,-1 C 8,-18 26,-23 32,-12 C 35,-4 26,4 16,4 C 9,4 4,2 1,1 Z"
-              fill="url(#{prefix}-wingUpper)" stroke="{t['pearl']}" stroke-opacity="0.78" stroke-width="0.9"/>
-
-        <!-- Lower Swallowtail Hindwings: Ice-Sky -> Soft Wisteria Lavender -> Sakura Blush -->
-        <path d="M -1,2 C -12,3 -22,10 -19,19 C -17,24 -10,23 -6,17 C -5,21 -3,23 -2,22 C -2,16 -1,9 -1,2 Z"
-              fill="url(#{prefix}-wingLower)" stroke="{t['pearl']}" stroke-opacity="0.65" stroke-width="0.8"/>
-        <path d="M 1,2 C 12,3 22,10 19,19 C 17,24 10,23 6,17 C 5,21 3,23 2,22 C 2,16 1,9 1,2 Z"
-              fill="url(#{prefix}-wingLower)" stroke="{t['pearl']}" stroke-opacity="0.65" stroke-width="0.8"/>
-        {veins}
-      </g>
-      <!-- Glowing Pearl Starlight Body -->
-      <ellipse cx="0" cy="2" rx="1.7" ry="8.4" fill="url(#{prefix}-coreGrad)"/>
-      <circle cx="0" cy="5.5" r="4.6" fill="{t['ice']}" opacity="0.45"/>
-      <circle cx="0" cy="5.5" r="1.6" fill="{t['pearl']}"/>
-    </g>{outer_close}"""
+def render_kpi_icon(kind: str, color: str) -> str:
+    """Crisp minimalist vector micro-icons for Bento KPI cards."""
+    if kind == "commits":
+        return (
+            f'<g transform="translate(162, 13)" fill="none" stroke="{color}" stroke-width="1.35" stroke-linecap="round" opacity="0.82">'
+            f'<circle cx="7" cy="6" r="2.6"/><line x1="1" y1="6" x2="4.4" y2="6"/><line x1="9.6" y1="6" x2="13" y2="6"/>'
+            f"</g>"
+        )
+    if kind == "prs":
+        return (
+            f'<g transform="translate(162, 12)" fill="none" stroke="{color}" stroke-width="1.3" stroke-linecap="round" opacity="0.82">'
+            f'<circle cx="3.5" cy="3" r="1.8"/><circle cx="3.5" cy="11" r="1.8"/><circle cx="10.5" cy="10" r="1.8"/>'
+            f'<line x1="3.5" y1="4.8" x2="3.5" y2="9.2"/><path d="M 5.3,3.5 C 9.5,3.5 10.5,5.5 10.5,8.2"/>'
+            f"</g>"
+        )
+    if kind == "peak":
+        return (
+            f'<g transform="translate(163, 12)" fill="{color}" opacity="0.82">'
+            f'<polygon points="6,0 7.6,4.4 12,6 7.6,7.6 6,12 4.4,7.6 0,6 4.4,4.4"/>'
+            f"</g>"
+        )
+    # impact star
+    return (
+        f'<g transform="translate(163, 12)" fill="none" stroke="{color}" stroke-width="1.3" stroke-linejoin="round" opacity="0.85">'
+        f'<polygon points="6,0.8 7.6,4.3 11.4,4.8 8.6,7.4 9.3,11.2 6,9.4 2.7,11.2 3.4,7.4 0.6,4.8 4.4,4.3"/>'
+        f"</g>"
+    )
 
 
 def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str) -> str:
     t = THEMES[theme_name]
-    W, H = 840, 212
+    W, H = 840, 214
     p = f"hero-{theme_name}"
 
     display_name = esc(metrics["name"])
@@ -476,12 +527,19 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
     tagline = esc(config.get("tagline", ""))
     generated_at = esc(metrics["generated_at"])
     avatar_uri = metrics.get("avatar_data_uri")
+    chibi_uri = load_chibi_data_uri()
+    bf_uri = load_butterfly_data_uri()
+    bf_def = (
+        f'<image id="{p}-realBf" width="136" height="126" href="{bf_uri}" preserveAspectRatio="xMidYMid meet"/>'
+        if bf_uri
+        else ""
+    )
 
     pill_dot_colors = [t["mint"], t["sky"], t["wisteria"], t["sakura"]]
     pills = config.get("focus_pills", [])[:3]
     pill_svgs: list[str] = []
     px = 28.0
-    py = 165.0
+    py = 167.0
     for idx, pill in enumerate(pills):
         label = str(pill)
         pw = max(66.0, len(label) * 6.8 + 26.0)
@@ -489,7 +547,9 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
         pill_svgs.append(
             f'<g transform="translate({px:.1f},{py:.1f})">'
             f'<rect width="{pw:.1f}" height="24" rx="12" fill="{t["pill_bg"]}" fill-opacity="0.86" stroke="{t["pill_stroke"]}" stroke-width="1"/>'
-            f'<circle cx="11" cy="12" r="2.6" fill="{dot_col}"/>'
+            f'<line x1="12" y1="0.8" x2="{pw - 12:.1f}" y2="0.8" stroke="{t["pearl"]}" stroke-opacity="0.22" stroke-width="0.9"/>'
+            f'<circle cx="11" cy="12" r="4.6" fill="{dot_col}" opacity="0.22"/>'
+            f'<circle cx="11" cy="12" r="2.5" fill="{dot_col}"/>'
             f'<text x="20" y="15.8" font-family="{FONT_MONO}" font-size="10.2" font-weight="600" fill="{t["pill_text"]}">{esc(label)}</text>'
             f"</g>"
         )
@@ -506,7 +566,8 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
         if est_w <= max_avail:
             pill_svgs.append(
                 f'<g transform="translate({px:.1f},{py:.1f})">'
-                f'<rect width="{est_w:.1f}" height="24" rx="12" fill="{t["surface_2"]}" stroke="{t["sakura"]}" stroke-opacity="0.55" stroke-width="1"/>'
+                f'<rect width="{est_w:.1f}" height="24" rx="12" fill="{t["surface_2"]}" stroke="{t["sakura"]}" stroke-opacity="0.58" stroke-width="1"/>'
+                f'<line x1="12" y1="0.8" x2="{est_w - 12:.1f}" y2="0.8" stroke="{t["sakura"]}" stroke-opacity="0.32" stroke-width="0.9"/>'
                 f'<text x="12" y="15.6" font-family="{FONT_MONO}" font-size="10" font-weight="600" fill="{t["sakura"]}">✦ {esc(ach_text)}</text>'
                 f"</g>"
             )
@@ -536,71 +597,55 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
         render_sparkle(434, 60, 5.2, t["pearl"], 0.95, "twinkle-a")
         + render_sparkle(546, 86, 5.0, t["sakura"], 0.92, "twinkle-b")
         + render_sparkle(454, 184, 4.0, t["ice"], 0.88, "twinkle-a")
-        + render_sparkle(806, 186, 4.4, t["wisteria"], 0.78, "twinkle-b")
-    )
-
-    chibi_uri = load_chibi_data_uri()
-    bf_uri = load_butterfly_data_uri()
-    bf_def = (
-        f'<image id="{p}-realBf" width="136" height="126" href="{bf_uri}" preserveAspectRatio="xMidYMid meet"/>'
-        if bf_uri
-        else ""
+        + render_sparkle(806, 188, 4.4, t["wisteria"], 0.78, "twinkle-b")
     )
 
     if chibi_uri:
         sky_bf = (
-            render_real_butterfly(426, 66, 44, -8, p, t, opacity=0.92, flip_x=False, float_cls="bf-float-slow")
-            + render_real_butterfly(552, 66, 28, 12, p, t, opacity=0.82, flip_x=True, float_cls="bf-float", glow=False)
+            render_real_butterfly(426, 66, 44, -8, p, t, opacity=0.94, flip_x=False, float_cls="bf-float-slow")
+            + render_real_butterfly(552, 66, 28, 12, p, t, opacity=0.84, flip_x=True, float_cls="bf-float", glow=False)
             if bf_uri
-            else render_anime_butterfly(430, 62, 0.36, 18, p, t, opacity=0.86, detailed=True, float_cls="bf-float-slow")
+            else ""
         )
         hero_stage = (
-            f'<circle cx="502" cy="124" r="66" fill="url(#{p}-bfGlow)" opacity="0.68"/>'
-            f'<ellipse cx="500" cy="194" rx="34" ry="5.5" fill="{t["ice"]}" opacity="0.18"/>'
+            f'<circle cx="502" cy="126" r="70" fill="url(#{p}-bfGlow)" opacity="0.72"/>'
+            f'<ellipse cx="500" cy="196" rx="36" ry="5.5" fill="{t["ice"]}" opacity="0.20"/>'
             + sky_bf
             + f'<g class="bf-float">'
             f'<image x="442" y="48" width="120" height="138" href="{chibi_uri}" preserveAspectRatio="xMidYMid meet"/>'
             f"</g>"
         )
     else:
-        hero_stage = (
-            render_real_butterfly(504, 80, 68, -10, p, t, opacity=0.96, float_cls="bf-float")
-            if bf_uri
-            else render_anime_butterfly(506, 78, 0.96, -15, p, t, opacity=0.96, detailed=True, float_cls="bf-float", breathe=True)
-        )
+        hero_stage = render_real_butterfly(504, 80, 68, -10, p, t, opacity=0.96, float_cls="bf-float") if bf_uri else ""
 
-    # Real GitHub Avatar Medallion with anime starlight halo & real artwork butterfly perched on rim
-    av_cx, av_cy, av_r = 60.0, 84.0, 29.0
-    if avatar_uri:
-        avatar_inner = (
-            f'<image x="{av_cx - av_r:.1f}" y="{av_cy - av_r:.1f}" '
-            f'width="{av_r * 2:.1f}" height="{av_r * 2:.1f}" '
-            f'href="{avatar_uri}" preserveAspectRatio="xMidYMid slice" clip-path="url(#{p}-avatarClip)"/>'
-        )
-    else:
-        avatar_inner = render_anime_butterfly(av_cx, av_cy, 0.62, -8, p, t, opacity=0.98, detailed=True)
-
+    av_cx, av_cy, av_r = 60.0, 85.0, 29.0
+    avatar_inner = (
+        f'<image x="{av_cx - av_r:.1f}" y="{av_cy - av_r:.1f}" '
+        f'width="{av_r * 2:.1f}" height="{av_r * 2:.1f}" '
+        f'href="{avatar_uri}" preserveAspectRatio="xMidYMid slice" clip-path="url(#{p}-avatarClip)"/>'
+        if avatar_uri
+        else ""
+    )
     perched_bf = (
         render_real_butterfly(av_cx + 22.0, av_cy + 19.0, 32, 10, p, t, opacity=0.98, flip_x=False, glow=False)
         if bf_uri
-        else render_anime_butterfly(av_cx + 22.0, av_cy + 20.0, 0.34, 24, p, t, opacity=0.96, detailed=True)
+        else ""
     )
     avatar_block = f"""
     <g>
-      <circle cx="{av_cx:.1f}" cy="{av_cy:.1f}" r="43" fill="url(#{p}-avatarGlow)"/>
+      <circle cx="{av_cx:.1f}" cy="{av_cy:.1f}" r="45" fill="url(#{p}-avatarGlow)"/>
       <g class="ring-orbit">
-        <circle cx="{av_cx:.1f}" cy="{av_cy:.1f}" r="35.5" fill="none" stroke="url(#{p}-animeGrad)" stroke-width="1.1" stroke-dasharray="22 8 4 8" opacity="0.68"/>
-        <circle cx="{av_cx:.1f}" cy="{av_cy - 35.5:.1f}" r="2.2" fill="{t['pearl']}"/>
-        <circle cx="{av_cx:.1f}" cy="{av_cy + 35.5:.1f}" r="2.0" fill="{t['sakura']}"/>
+        <circle cx="{av_cx:.1f}" cy="{av_cy:.1f}" r="36" fill="none" stroke="url(#{p}-animeGrad)" stroke-width="1.15" stroke-dasharray="22 8 4 8" opacity="0.72"/>
+        <circle cx="{av_cx:.1f}" cy="{av_cy - 36:.1f}" r="2.2" fill="{t['pearl']}"/>
+        <circle cx="{av_cx:.1f}" cy="{av_cy + 36:.1f}" r="2.0" fill="{t['sakura']}"/>
       </g>
-      <circle cx="{av_cx:.1f}" cy="{av_cy:.1f}" r="{av_r + 2.5:.1f}" fill="{t['surface']}" stroke="url(#{p}-animeGrad)" stroke-width="2"/>
+      <circle cx="{av_cx:.1f}" cy="{av_cy:.1f}" r="{av_r + 2.5:.1f}" fill="{t['surface']}" stroke="url(#{p}-animeGrad)" stroke-width="2.1"/>
       {avatar_inner}
-      <circle cx="{av_cx:.1f}" cy="{av_cy:.1f}" r="{av_r:.1f}" fill="none" stroke="{t['pearl']}" stroke-opacity="0.45" stroke-width="0.9"/>
+      <circle cx="{av_cx:.1f}" cy="{av_cy:.1f}" r="{av_r:.1f}" fill="none" stroke="{t['pearl']}" stroke-opacity="0.48" stroke-width="0.9"/>
       {render_sparkle(av_cx - 24, av_cy - 22, 4.4, t["pearl"], 0.95, "twinkle-a")}
       {perched_bf}
     </g>"""
 
-    # 12-bucket activity sparkline with pastel sky-sakura area fill
     weeks = metrics.get("weeks", [])
     bucket_totals: list[int] = []
     if weeks:
@@ -621,10 +666,11 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
         area_pts = f"{spark_coords[0][0]:.1f},50.0 " + pts_str + f" {spark_coords[-1][0]:.1f},50.0"
         lx, ly = spark_coords[-1]
         sparkline_svg = (
-            f'<polygon points="{area_pts}" fill="url(#{p}-sparkArea)" opacity="0.48"/>'
+            f'<polygon points="{area_pts}" fill="url(#{p}-sparkArea)" opacity="0.52"/>'
             f'<polyline points="{pts_str}" fill="none" stroke="url(#{p}-animeGrad)" '
-            f'stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>'
-            f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="2.4" fill="{t["pearl"]}"/>'
+            f'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/>'
+            f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="4.5" fill="{t["sakura"]}" opacity="0.32"/>'
+            f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="2.2" fill="{t["pearl"]}"/>'
         )
 
     total_contrib = f"{metrics['total_contributions']:,}"
@@ -640,10 +686,24 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{display_name} Anime Starlight Banner">
   {SHARED_CSS}
   <defs>
+    <filter id="{p}-softBlur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
     <linearGradient id="{p}-bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="{t['bg_0']}"/>
-      <stop offset="52%" stop-color="{t['bg_1']}"/>
-      <stop offset="100%" stop-color="{t['bg_2']}"/>
+      <stop offset="42%" stop-color="{t['bg_1']}"/>
+      <stop offset="78%" stop-color="{t['bg_2']}"/>
+      <stop offset="100%" stop-color="{t['bg_3']}"/>
+    </linearGradient>
+    <linearGradient id="{p}-auroraSilk" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="{t['bokeh_1']}" stop-opacity="0.22"/>
+      <stop offset="45%" stop-color="{t['bokeh_2']}" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="{t['bokeh_3']}" stop-opacity="0.24"/>
+    </linearGradient>
+    <linearGradient id="{p}-titleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="{t['title_0']}"/>
+      <stop offset="60%" stop-color="{t['title_1']}"/>
+      <stop offset="100%" stop-color="{t['title_2']}"/>
     </linearGradient>
     <linearGradient id="{p}-animeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="{t['mint']}"/>
@@ -652,7 +712,7 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
       <stop offset="100%" stop-color="{t['sakura']}"/>
     </linearGradient>
     <linearGradient id="{p}-sparkArea" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="{t['sky']}" stop-opacity="0.62"/>
+      <stop offset="0%" stop-color="{t['sky']}" stop-opacity="0.65"/>
       <stop offset="100%" stop-color="{t['sakura']}" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="{p}-rim" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -661,43 +721,27 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
       <stop offset="68%" stop-color="{t['sakura']}" stop-opacity="{t['rim_opacity']}"/>
       <stop offset="100%" stop-color="{t['rim_light']}" stop-opacity="0"/>
     </linearGradient>
-    <!-- Luminous Anime Butterfly Gradients (Pearl White Core -> Ice Sky Blue -> Soft Wisteria-Sakura) -->
-    <radialGradient id="{p}-wingUpper" cx="18%" cy="55%" r="85%">
-      <stop offset="0%" stop-color="{t['pearl']}" stop-opacity="0.98"/>
-      <stop offset="46%" stop-color="{t['ice']}" stop-opacity="0.92"/>
-      <stop offset="100%" stop-color="{t['sky']}" stop-opacity="0.88"/>
-    </radialGradient>
-    <linearGradient id="{p}-wingLower" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="{t['pearl']}" stop-opacity="0.94"/>
-      <stop offset="42%" stop-color="{t['wisteria']}" stop-opacity="0.86"/>
-      <stop offset="100%" stop-color="{t['sakura']}" stop-opacity="0.88"/>
-    </linearGradient>
-    <linearGradient id="{p}-coreGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="{t['pearl']}"/>
-      <stop offset="55%" stop-color="{t['ice']}"/>
-      <stop offset="100%" stop-color="{t['sakura']}"/>
-    </linearGradient>
     <radialGradient id="{p}-bfGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="{t['ice']}" stop-opacity="0.52"/>
+      <stop offset="0%" stop-color="{t['ice']}" stop-opacity="0.54"/>
       <stop offset="55%" stop-color="{t['wisteria']}" stop-opacity="0.24"/>
       <stop offset="100%" stop-color="{t['sakura']}" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="{p}-avatarGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="{t['ice']}" stop-opacity="0.44"/>
-      <stop offset="55%" stop-color="{t['wisteria']}" stop-opacity="0.22"/>
+      <stop offset="0%" stop-color="{t['ice']}" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="{t['wisteria']}" stop-opacity="0.24"/>
       <stop offset="100%" stop-color="{t['sakura']}" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="{p}-accentLine" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="{t['ice']}" stop-opacity="0"/>
-      <stop offset="22%" stop-color="{t['mint']}" stop-opacity="0.88"/>
-      <stop offset="52%" stop-color="{t['sky']}" stop-opacity="0.90"/>
-      <stop offset="78%" stop-color="{t['wisteria']}" stop-opacity="0.84"/>
+      <stop offset="22%" stop-color="{t['mint']}" stop-opacity="0.90"/>
+      <stop offset="52%" stop-color="{t['sky']}" stop-opacity="0.92"/>
+      <stop offset="78%" stop-color="{t['wisteria']}" stop-opacity="0.86"/>
       <stop offset="100%" stop-color="{t['sakura']}" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="{p}-ribbon" x1="0%" y1="100%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="{t['sakura']}" stop-opacity="0"/>
-      <stop offset="28%" stop-color="{t['wisteria']}" stop-opacity="0.78"/>
-      <stop offset="66%" stop-color="{t['ice']}" stop-opacity="0.92"/>
+      <stop offset="28%" stop-color="{t['wisteria']}" stop-opacity="0.80"/>
+      <stop offset="66%" stop-color="{t['ice']}" stop-opacity="0.94"/>
       <stop offset="100%" stop-color="{t['pearl']}" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="{p}-shootGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -732,32 +776,33 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
 
   <g clip-path="url(#{p}-cardClip)">
     <rect width="{W}" height="{H}" fill="url(#{p}-bg)"/>
-    <rect x="40" y="0.8" width="760" height="1.4" fill="url(#{p}-rim)"/>
+    <rect x="40" y="0.8" width="760" height="1.5" fill="url(#{p}-rim)"/>
 
-    <!-- Dreamy Anime Pastel Aurora Blooms -->
-    <circle cx="515" cy="76" r="195" fill="url(#{p}-orbSky)"/>
-    <circle cx="715" cy="45" r="200" fill="url(#{p}-orbWist)"/>
-    <circle cx="115" cy="145" r="185" fill="url(#{p}-orbSakura)"/>
+    <!-- Pastel Celestial Aurora Blooms -->
+    <circle cx="515" cy="76" r="205" fill="url(#{p}-orbSky)"/>
+    <circle cx="715" cy="45" r="210" fill="url(#{p}-orbWist)"/>
+    <circle cx="115" cy="148" r="195" fill="url(#{p}-orbSakura)"/>
 
-    <!-- Anime Sky Rays, Bokeh Bubbles, Stars & Shooting Star -->
-    {render_anime_sky_backdrop(W, H, p, t, seed=0)}
-    {render_shooting_star(342, 46, 396, 68, p, t, opacity=0.62)}
+    <!-- Layered Anime Dreamscape Sky (Aurora Silk, Soft Bokeh, Arcs, Clouds, Petals, Shooting Star) -->
+    {render_dreamscape_backdrop(W, H, p, t, variant="hero")}
+    {render_shooting_star(342, 46, 396, 68, p, t, opacity=0.66)}
+    {render_crescent_moon(804, 62, 7.5, p, t, opacity=0.45)}
 
     <!-- Starlight Constellation & Dream Ribbon -->
     {constellation}
     <path d="M 366 156 C 424 142, 460 88, 524 73 C 560 65, 590 52, 624 44"
-          fill="none" stroke="url(#{p}-ribbon)" stroke-width="2.2" opacity="{t['ribbon_opacity']}"/>
+          fill="none" stroke="url(#{p}-ribbon)" stroke-width="2.3" opacity="{t['ribbon_opacity']}"/>
     <path d="M 390 170 C 444 150, 480 108, 540 92 C 568 84, 588 72, 614 62"
-          fill="none" stroke="url(#{p}-ribbon)" stroke-width="1.15" opacity="{t['ribbon_opacity']}"/>
+          fill="none" stroke="url(#{p}-ribbon)" stroke-width="1.2" opacity="{t['ribbon_opacity']}"/>
 
     {mote_svg}
     {sparkles_svg}
 
-    <!-- SP Firefly Floating Chibi Stage -->
+    <!-- SP Firefly Floating Chibi Stage + Real Artwork Butterflies -->
     {hero_stage}
 
     <!-- Top Status Bar -->
-    <circle class="status-halo" cx="33" cy="24" r="6.8" fill="{t['ice']}" opacity="0.30"/>
+    <circle class="status-halo" cx="33" cy="24" r="6.8" fill="{t['ice']}" opacity="0.32"/>
     <circle cx="33" cy="24" r="3" fill="{t['ice']}"/>
     <text x="46" y="27.5" font-family="{FONT_MONO}" font-size="10.5" font-weight="700" letter-spacing="1.5" fill="{t['text_secondary']}">FIREFLY · STARLIGHT // {subtitle_tag}</text>
     <text x="812" y="27.5" text-anchor="end" font-family="{FONT_MONO}" font-size="10" font-weight="600" letter-spacing="1.1" fill="{t['text_muted']}">GITHUB NATIVE · SYNCED {generated_at}</text>
@@ -766,19 +811,21 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
     <!-- Real GitHub Avatar Medallion -->
     {avatar_block}
 
-    <!-- Display Name & Handle -->
-    <text x="{name_x:.1f}" y="86" font-family="{FONT_SANS}" font-size="30" font-weight="800" letter-spacing="-0.4" fill="{t['text_primary']}">{display_name}</text>
-    <g transform="translate({handle_x:.1f}, 66)">
+    <!-- Luminous Display Name & Handle -->
+    <text x="{name_x:.1f}" y="87" font-family="{FONT_SANS}" font-size="31" font-weight="800" letter-spacing="-0.4" fill="url(#{p}-titleGrad)">{display_name}</text>
+    <g transform="translate({handle_x:.1f}, 67)">
       <rect width="{handle_w:.1f}" height="22" rx="11" fill="{t['surface_2']}" stroke="{t['accent_border']}" stroke-opacity="{t['accent_border_opacity']}" stroke-width="1"/>
       <text x="12" y="14.6" font-family="{FONT_MONO}" font-size="10.8" font-weight="600" fill="{t['sky']}">@{username}</text>
     </g>
-    <text x="{name_x:.1f}" y="106" font-family="{FONT_MONO}" font-size="10.2" letter-spacing="0.75" fill="{t['text_muted']}">OPEN-SOURCE CONTRIBUTOR · AI AGENT &amp; AUTOMATION</text>
+    <text x="{name_x:.1f}" y="107" font-family="{FONT_MONO}" font-size="10.2" letter-spacing="0.75" fill="{t['text_muted']}">OPEN-SOURCE CONTRIBUTOR · AI AGENT &amp; AUTOMATION</text>
 
-    <!-- Frosted Quote Plaque -->
-    <g transform="translate(28, 125)">
-      <rect width="398" height="29" rx="10" fill="{t['quote_bg']}" fill-opacity="0.78" stroke="{t['quote_border']}" stroke-opacity="0.65" stroke-width="0.9"/>
-      <rect x="8" y="6" width="3" height="17" rx="1.5" fill="url(#{p}-quoteBar)"/>
-      <text x="20" y="19" font-family="{FONT_SANS}" font-size="12.6" font-weight="600" letter-spacing="0.2" fill="{t['text_primary']}" opacity="0.95">{tagline}</text>
+    <!-- Frosted Quote Plaque with Delicate Starlight Accents -->
+    <g transform="translate(28, 126)">
+      <rect width="398" height="30" rx="10" fill="{t['quote_bg']}" fill-opacity="0.80" stroke="{t['quote_border']}" stroke-opacity="0.70" stroke-width="0.95"/>
+      <line x1="16" y1="0.8" x2="210" y2="0.8" stroke="{t['pearl']}" stroke-opacity="0.28" stroke-width="0.9"/>
+      <rect x="8" y="6.5" width="3" height="17" rx="1.5" fill="url(#{p}-quoteBar)"/>
+      <text x="20" y="19.5" font-family="{FONT_SANS}" font-size="12.6" font-weight="600" letter-spacing="0.22" fill="{t['text_primary']}" opacity="0.96">{tagline}</text>
+      <text x="382" y="19" text-anchor="end" font-family="{FONT_MONO}" font-size="10" fill="{t['sakura']}" opacity="0.82">✦</text>
     </g>
 
     <!-- Focus Pills -->
@@ -786,8 +833,8 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
 
     <!-- Right Frosted Glass Telemetry Card -->
     <g transform="translate(566, 57)">
-      <rect width="246" height="132" rx="14" fill="{t['surface']}" fill-opacity="{t['surface_opacity']}" stroke="{t['border']}" stroke-opacity="{t['border_opacity']}" stroke-width="1"/>
-      <rect x="14" y="0" width="134" height="2.2" rx="1.1" fill="url(#{p}-animeGrad)"/>
+      <rect width="246" height="134" rx="14" fill="{t['surface']}" fill-opacity="{t['surface_opacity']}" stroke="{t['border']}" stroke-opacity="{t['border_opacity']}" stroke-width="1"/>
+      <rect x="14" y="0" width="136" height="2.4" rx="1.2" fill="url(#{p}-animeGrad)"/>
 
       <text x="18" y="24" font-family="{FONT_MONO}" font-size="9.5" font-weight="700" letter-spacing="1.4" fill="{t['text_muted']}">ANNUAL CONTRIBUTIONS</text>
       <circle class="status-halo" cx="226" cy="20" r="6.5" fill="{t['sakura']}" opacity="0.30"/>
@@ -797,16 +844,20 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
       {sparkline_svg}
       <text x="228" y="64" text-anchor="end" font-family="{FONT_MONO}" font-size="9.2" font-weight="600" fill="{t['text_muted']}">12M PULSE</text>
 
-      <line x1="16" y1="81" x2="230" y2="81" stroke="{t['border']}" stroke-opacity="{t['border_opacity']}" stroke-width="1"/>
+      <line x1="16" y1="82" x2="230" y2="82" stroke="{t['border']}" stroke-opacity="{t['border_opacity']}" stroke-width="1"/>
 
-      <text x="18" y="103" font-family="{FONT_MONO}" font-size="14.5" font-weight="700" fill="{t['text_primary']}">{commits_str}</text>
-      <text x="18" y="117" font-family="{FONT_MONO}" font-size="8.5" font-weight="600" letter-spacing="0.9" fill="{t['text_muted']}">COMMITS</text>
+      <text x="18" y="104" font-family="{FONT_MONO}" font-size="14.5" font-weight="700" fill="{t['text_primary']}">{commits_str}</text>
+      <text x="18" y="118" font-family="{FONT_MONO}" font-size="8.5" font-weight="600" letter-spacing="0.9" fill="{t['text_muted']}">COMMITS</text>
 
-      <text x="98" y="103" font-family="{FONT_MONO}" font-size="14.5" font-weight="700" fill="{t['sky']}">{prs_str}</text>
-      <text x="98" y="117" font-family="{FONT_MONO}" font-size="8.5" font-weight="600" letter-spacing="0.9" fill="{t['text_muted']}">MERGED PRS</text>
+      <line x1="87" y1="92" x2="87" y2="120" stroke="{t['border']}" stroke-opacity="0.18" stroke-width="1"/>
 
-      <text x="184" y="103" font-family="{FONT_MONO}" font-size="14.5" font-weight="700" fill="{t['sakura']}">{active_str}</text>
-      <text x="184" y="117" font-family="{FONT_MONO}" font-size="8.5" font-weight="600" letter-spacing="0.9" fill="{t['text_muted']}">ACTIVE</text>
+      <text x="98" y="104" font-family="{FONT_MONO}" font-size="14.5" font-weight="700" fill="{t['sky']}">{prs_str}</text>
+      <text x="98" y="118" font-family="{FONT_MONO}" font-size="8.5" font-weight="600" letter-spacing="0.9" fill="{t['text_muted']}">MERGED PRS</text>
+
+      <line x1="173" y1="92" x2="173" y2="120" stroke="{t['border']}" stroke-opacity="0.18" stroke-width="1"/>
+
+      <text x="184" y="104" font-family="{FONT_MONO}" font-size="14.5" font-weight="700" fill="{t['sakura']}">{active_str}</text>
+      <text x="184" y="118" font-family="{FONT_MONO}" font-size="8.5" font-weight="600" letter-spacing="0.9" fill="{t['text_muted']}">ACTIVE</text>
     </g>
   </g>
 
@@ -816,7 +867,7 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
 
 def render_telemetry_bento(metrics: dict[str, Any], config: dict[str, Any], theme_name: str) -> str:
     t = THEMES[theme_name]
-    W, H = 840, 288
+    W, H = 840, 290
     p = f"bento-{theme_name}"
 
     peak_count = metrics["peak_day"]["count"]
@@ -830,24 +881,25 @@ def render_telemetry_bento(metrics: dict[str, Any], config: dict[str, Any], them
     )
 
     kpis = [
-        ("COMMITS · 1Y", f"{metrics['commits']:,}", f"across {metrics['active_repos_count']} active repos", t["mint"]),
-        ("MERGED PRS", f"{metrics['merged_prs']:,}", f"{metrics['prs_year']} opened in 12m", t["sky"]),
-        ("PEAK DAY", f"{peak_count:,}", f"record · {peak_date}", t["wisteria"]),
-        ("OSS IMPACT", f"{impact_stars}★", impact_sub, t["sakura"]),
+        ("commits", "COMMITS · 1Y", f"{metrics['commits']:,}", f"across {metrics['active_repos_count']} active repos", t["mint"]),
+        ("prs", "MERGED PRS", f"{metrics['merged_prs']:,}", f"{metrics['prs_year']} opened in 12m", t["sky"]),
+        ("peak", "PEAK DAY", f"{peak_count:,}", f"record · {peak_date}", t["wisteria"]),
+        ("impact", "OSS IMPACT", f"{impact_stars}★", impact_sub, t["sakura"]),
     ]
 
     kpi_svgs: list[str] = []
-    for idx, (label, val, sub, accent) in enumerate(kpis):
+    for idx, (icon_kind, label, val, sub, accent) in enumerate(kpis):
         x = 28 + idx * (187 + 12)
         kpi_svgs.append(
             f'<g transform="translate({x}, 46)">'
-            f'<rect width="187" height="68" rx="13" fill="{t["surface"]}" fill-opacity="{t["surface_opacity"]}" stroke="{t["border"]}" stroke-opacity="{t["border_opacity"]}" stroke-width="1"/>'
-            f'<rect x="14" y="0" width="54" height="2.2" rx="1.1" fill="{accent}" opacity="0.92"/>'
-            f'<circle cx="171" cy="18" r="2.2" fill="{accent}" opacity="0.65"/>'
+            f'<rect width="187" height="70" rx="13" fill="{t["surface"]}" fill-opacity="{t["surface_opacity"]}" stroke="{t["border"]}" stroke-opacity="{t["border_opacity"]}" stroke-width="1"/>'
+            f'<rect x="14" y="0" width="58" height="2.4" rx="1.2" fill="{accent}" opacity="0.94"/>'
+            f'<circle cx="168" cy="18" r="14" fill="{accent}" opacity="0.10"/>'
+            f"{render_kpi_icon(icon_kind, accent)}"
             f'<rect x="14" y="14" width="3" height="10" rx="1.5" fill="{accent}"/>'
             f'<text x="23" y="22.5" font-family="{FONT_MONO}" font-size="9.5" font-weight="700" letter-spacing="1.1" fill="{t["text_muted"]}">{esc(label)}</text>'
-            f'<text x="14" y="47" font-family="{FONT_MONO}" font-size="22" font-weight="800" fill="{t["text_primary"]}">{esc(val)}</text>'
-            f'<text x="14" y="60.5" font-family="{FONT_MONO}" font-size="9.5" fill="{t["text_secondary"]}">{esc(truncate_text(sub, 25))}</text>'
+            f'<text x="14" y="48" font-family="{FONT_MONO}" font-size="22.5" font-weight="800" fill="{t["text_primary"]}">{esc(val)}</text>'
+            f'<text x="14" y="62" font-family="{FONT_MONO}" font-size="9.5" fill="{t["text_secondary"]}">{esc(truncate_text(sub, 25))}</text>'
             f"</g>"
         )
 
@@ -892,19 +944,21 @@ def render_telemetry_bento(metrics: dict[str, Any], config: dict[str, Any], them
         if repo["stars"] >= 10:
             star_str = f"★ {fmt_compact(repo['stars'])}"
             star_pill = (
-                f'<rect x="218" y="-1" width="52" height="14" rx="7" fill="{t["star_badge_bg"]}" stroke="{t["star_badge_stroke"]}" stroke-opacity="0.58" stroke-width="0.8"/>'
+                f'<rect x="218" y="-1" width="52" height="14" rx="7" fill="{t["star_badge_bg"]}" stroke="{t["star_badge_stroke"]}" stroke-opacity="0.62" stroke-width="0.8"/>'
                 f'<text x="244" y="9.2" text-anchor="middle" font-family="{FONT_MONO}" font-size="8.8" font-weight="700" fill="{t["star_badge_text"]}">{esc(star_str)}</text>'
             )
 
         repo_rows.append(
             f'<g transform="translate(16, {ry:.1f})">'
-            f'<circle cx="4" cy="6" r="3.2" fill="{esc(repo["language_color"])}"/>'
+            f'<circle cx="4" cy="6" r="5" fill="{esc(repo["language_color"])}" opacity="0.20"/>'
+            f'<circle cx="4" cy="6" r="3.1" fill="{esc(repo["language_color"])}"/>'
             f'<text x="14" y="9.5" font-family="{FONT_MONO}" font-size="11.2" font-weight="600" fill="{t["text_primary"]}">{esc(display_repo)}</text>'
             f"{star_pill}"
             f'<text x="354" y="9.5" text-anchor="end" font-family="{FONT_MONO}" font-size="10.5" font-weight="700" fill="{t["sky"]}">{repo["commits"]} commits</text>'
-            f'<rect x="0" y="14.5" width="354" height="4.5" rx="2.25" fill="{t["track_bg"]}"/>'
-            f'<rect x="0" y="14.5" width="{bar_w:.1f}" height="4.5" rx="2.25" fill="url(#{p}-barGrad)"/>'
-            f'<circle cx="{bar_w:.1f}" cy="16.75" r="2.6" fill="{t["pearl"]}" opacity="0.90"/>'
+            f'<rect x="0" y="14.5" width="354" height="4.8" rx="2.4" fill="{t["track_bg"]}"/>'
+            f'<rect x="0" y="14.5" width="{bar_w:.1f}" height="4.8" rx="2.4" fill="url(#{p}-barGrad)"/>'
+            f'<circle cx="{bar_w:.1f}" cy="16.9" r="3.8" fill="{t["sakura"]}" opacity="0.28"/>'
+            f'<circle cx="{bar_w:.1f}" cy="16.9" r="2.2" fill="{t["pearl"]}" opacity="0.94"/>'
             f"</g>"
         )
 
@@ -915,28 +969,32 @@ def render_telemetry_bento(metrics: dict[str, Any], config: dict[str, Any], them
         else ""
     )
     watermark_bf = (
-        render_real_butterfly(792, 246, 96, -12, p, t, opacity=0.22, flip_x=False, glow=False)
+        render_real_butterfly(792, 248, 96, -12, p, t, opacity=0.22, flip_x=False, glow=False)
         if bf_uri
-        else render_anime_butterfly(792, 248, 1.38, -22, p, t, opacity=float(t["watermark_opacity"]), detailed=False)
+        else ""
     )
     header_bf = (
         render_real_butterfly(36, 23, 24, -6, p, t, opacity=0.98, flip_x=False, glow=False)
         if bf_uri
-        else f'''<g transform="translate(34, 24)">
-      <path d="M 0,0 C -3,-6 -9,-7 -10,-3 C -11,0 -6,2 0,1 Z" fill="{t['ice']}"/>
-      <path d="M 0,0 C 3,-6 9,-7 10,-3 C 11,0 6,2 0,1 Z" fill="{t['sky']}"/>
-      <path d="M 0,1 C -4,2 -7,5 -5,7 C -3,8 -1,6 0,1 Z" fill="{t['wisteria']}" opacity="0.92"/>
-      <path d="M 0,1 C 4,2 7,5 5,7 C 3,8 1,6 0,1 Z" fill="{t['sakura']}" opacity="0.92"/>
-    </g>'''
+        else ""
     )
 
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Anime Starlight Bento Telemetry">
   {SHARED_CSS}
   <defs>
+    <filter id="{p}-softBlur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
     <linearGradient id="{p}-bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="{t['bg_0']}"/>
-      <stop offset="52%" stop-color="{t['bg_1']}"/>
-      <stop offset="100%" stop-color="{t['bg_2']}"/>
+      <stop offset="44%" stop-color="{t['bg_1']}"/>
+      <stop offset="80%" stop-color="{t['bg_2']}"/>
+      <stop offset="100%" stop-color="{t['bg_3']}"/>
+    </linearGradient>
+    <linearGradient id="{p}-auroraSilk" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="{t['bokeh_1']}" stop-opacity="0.20"/>
+      <stop offset="50%" stop-color="{t['bokeh_2']}" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="{t['bokeh_3']}" stop-opacity="0.22"/>
     </linearGradient>
     <linearGradient id="{p}-rim" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="{t['rim_light']}" stop-opacity="0"/>
@@ -948,18 +1006,6 @@ def render_telemetry_bento(metrics: dict[str, Any], config: dict[str, Any], them
       <stop offset="0%" stop-color="{t['mint']}"/>
       <stop offset="45%" stop-color="{t['sky']}"/>
       <stop offset="82%" stop-color="{t['wisteria']}"/>
-      <stop offset="100%" stop-color="{t['sakura']}"/>
-    </linearGradient>
-    <radialGradient id="{p}-wingUpper" cx="20%" cy="50%" r="80%">
-      <stop offset="0%" stop-color="{t['pearl']}"/>
-      <stop offset="100%" stop-color="{t['sky']}"/>
-    </radialGradient>
-    <linearGradient id="{p}-wingLower" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="{t['wisteria']}"/>
-      <stop offset="100%" stop-color="{t['sakura']}"/>
-    </linearGradient>
-    <linearGradient id="{p}-coreGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="{t['pearl']}"/>
       <stop offset="100%" stop-color="{t['sakura']}"/>
     </linearGradient>
     <radialGradient id="{p}-bfGlow" cx="50%" cy="50%" r="50%">
@@ -985,14 +1031,14 @@ def render_telemetry_bento(metrics: dict[str, Any], config: dict[str, Any], them
 
   <g clip-path="url(#{p}-cardClip)">
     <rect width="{W}" height="{H}" fill="url(#{p}-bg)"/>
-    <rect x="40" y="0.8" width="760" height="1.4" fill="url(#{p}-rim)"/>
-    <circle cx="760" cy="240" r="210" fill="url(#{p}-orbA)"/>
-    <circle cx="95" cy="40" r="185" fill="url(#{p}-orbB)"/>
-    {render_anime_sky_backdrop(W, H, p, t, seed=1)}
+    <rect x="40" y="0.8" width="760" height="1.5" fill="url(#{p}-rim)"/>
+    <circle cx="760" cy="240" r="220" fill="url(#{p}-orbA)"/>
+    <circle cx="95" cy="40" r="195" fill="url(#{p}-orbB)"/>
+    {render_dreamscape_backdrop(W, H, p, t, variant="bento")}
 
     {watermark_bf}
 
-    <!-- Header with Real Artwork Butterfly Sigil -->
+    <!-- Header -->
     {header_bf}
     <text x="52" y="27.5" font-family="{FONT_MONO}" font-size="11" font-weight="700" letter-spacing="1.4" fill="{t['text_primary']}">BENTO TELEMETRY</text>
     <text x="184" y="27.5" font-family="{FONT_MONO}" font-size="10" fill="{t['text_muted']}">· STARLIGHT GITHUB METRICS</text>
@@ -1002,9 +1048,9 @@ def render_telemetry_bento(metrics: dict[str, Any], config: dict[str, Any], them
     {"".join(kpi_svgs)}
 
     <!-- Row 2 Left: Core Languages -->
-    <g transform="translate(28, 126)">
+    <g transform="translate(28, 128)">
       <rect width="386" height="144" rx="13" fill="{t['surface']}" fill-opacity="{t['surface_opacity']}" stroke="{t['border']}" stroke-opacity="{t['border_opacity']}" stroke-width="1"/>
-      <rect x="20" y="0.5" width="128" height="1.2" fill="url(#{p}-rim)"/>
+      <rect x="20" y="0.5" width="136" height="1.3" fill="url(#{p}-rim)"/>
       <text x="16" y="23" font-family="{FONT_MONO}" font-size="10" font-weight="700" letter-spacing="1.2" fill="{t['text_secondary']}">CORE LANGUAGES</text>
       <text x="370" y="23" text-anchor="end" font-family="{FONT_MONO}" font-size="9.5" fill="{t['text_muted']}">noise-free · code</text>
       <g transform="translate(16, 35)" clip-path="url(#{p}-langBarClip)">
@@ -1015,9 +1061,9 @@ def render_telemetry_bento(metrics: dict[str, Any], config: dict[str, Any], them
     </g>
 
     <!-- Row 2 Right: Active Workspaces -->
-    <g transform="translate(426, 126)">
+    <g transform="translate(426, 128)">
       <rect width="386" height="144" rx="13" fill="{t['surface']}" fill-opacity="{t['surface_opacity']}" stroke="{t['border']}" stroke-opacity="{t['border_opacity']}" stroke-width="1"/>
-      <rect x="20" y="0.5" width="128" height="1.2" fill="url(#{p}-rim)"/>
+      <rect x="20" y="0.5" width="136" height="1.3" fill="url(#{p}-rim)"/>
       <text x="16" y="23" font-family="{FONT_MONO}" font-size="10" font-weight="700" letter-spacing="1.2" fill="{t['text_secondary']}">ACTIVE WORKSPACES</text>
       <text x="370" y="23" text-anchor="end" font-family="{FONT_MONO}" font-size="9.5" fill="{t['text_muted']}">12m commit focus</text>
       {"".join(repo_rows)}
@@ -1030,7 +1076,7 @@ def render_telemetry_bento(metrics: dict[str, Any], config: dict[str, Any], them
 
 def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_name: str) -> str:
     t = THEMES[theme_name]
-    W, H = 840, 298
+    W, H = 840, 300
     p = f"terrain-{theme_name}"
 
     weeks = metrics.get("weeks", [])[-53:]
@@ -1045,7 +1091,7 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
     max_x = (num_weeks - 1) * vx_w + vx_w
     span_x = max_x - min_x
     origin_x = (W - span_x) / 2.0 - min_x + 4.0
-    origin_y = 109.0
+    origin_y = 110.0
 
     def proj(w_val: float, d_val: float) -> tuple[float, float]:
         return (
@@ -1126,7 +1172,7 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
             )
 
             bevel = (
-                f' stroke="{t["pearl"]}" stroke-opacity="0.45" stroke-width="0.48"'
+                f' stroke="{t["pearl"]}" stroke-opacity="0.46" stroke-width="0.48"'
                 if count > 0
                 else ""
             )
@@ -1163,15 +1209,10 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
     )
 
     peak_butterfly = ""
-    if highest_pt and highest_val > 0:
+    if highest_pt and highest_val > 0 and bf_uri:
         bx, by = highest_pt[0] + 20.0, max(56.0, highest_pt[1] - 24.0)
-        peak_bf_el = (
-            render_real_butterfly(bx, by, 56, -10, p, t, opacity=0.98, flip_x=False, float_cls="bf-float")
-            if bf_uri
-            else render_anime_butterfly(bx, by, 0.58, -18, p, t, opacity=0.96, detailed=True, float_cls="bf-float", breathe=True)
-        )
         peak_butterfly = (
-            peak_bf_el
+            render_real_butterfly(bx, by, 56, -10, p, t, opacity=0.98, flip_x=False, float_cls="bf-float")
             + render_sparkle(bx - 20, by + 8, 3.8, t["ice"], 0.90, "twinkle-b")
             + render_sparkle(bx + 22, by - 10, 3.6, t["sakura"], 0.90, "twinkle-a")
         )
@@ -1185,22 +1226,23 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
     terrain_chibi = ""
     if chibi_uri:
         terrain_chibi = (
-            f'<circle cx="718" cy="100" r="58" fill="url(#{p}-bfGlow)" opacity="0.65"/>'
+            f'<circle cx="718" cy="100" r="62" fill="url(#{p}-bfGlow)" opacity="0.70"/>'
             f'<g class="bf-float-slow">'
             f'<image x="668" y="42" width="100" height="115" href="{chibi_uri}" preserveAspectRatio="xMidYMid meet"/>'
             f"</g>"
         )
     sky_bf = (
-        render_real_butterfly(166, 74, 42, 8, p, t, opacity=0.92, flip_x=True, float_cls="bf-float")
+        render_real_butterfly(166, 74, 42, 8, p, t, opacity=0.94, flip_x=True, float_cls="bf-float")
         if bf_uri
-        else render_anime_butterfly(166, 74, 0.38, 14, p, t, opacity=0.84, detailed=True, float_cls="bf-float")
+        else ""
     )
     sky_accents = (
         sky_constellation
-        + render_shooting_star(478, 48, 542, 72, p, t, opacity=0.58)
+        + render_crescent_moon(578, 60, 10.5, p, t, opacity=0.52)
+        + render_shooting_star(462, 48, 526, 72, p, t, opacity=0.62)
         + terrain_chibi
-        + render_sparkle(118, 76, 4.6, t["pearl"], 0.85, "twinkle-b")
-        + render_sparkle(218, 66, 4.0, t["wisteria"], 0.82, "twinkle-a")
+        + render_sparkle(118, 76, 4.6, t["pearl"], 0.88, "twinkle-b")
+        + render_sparkle(218, 66, 4.0, t["wisteria"], 0.84, "twinkle-a")
         + render_sparkle(652, 72, 4.6, t["sakura"], 0.88, "twinkle-b")
         + render_sparkle(778, 84, 4.0, t["ice"], 0.86, "twinkle-a")
         + sky_bf
@@ -1210,7 +1252,7 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
     for i, col in enumerate(t["legend_colors"]):
         lx = 696 + i * 16
         legend_swatches.append(
-            f'<rect x="{lx}" y="270" width="11" height="11" rx="3" fill="{col}"/>'
+            f'<rect x="{lx}" y="272" width="11" height="11" rx="3" fill="{col}"/>'
         )
 
     date_span = ""
@@ -1222,10 +1264,24 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="2.5D Anime Starlight Contribution Terrain">
   {SHARED_CSS}
   <defs>
+    <filter id="{p}-softBlur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
     <linearGradient id="{p}-bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="{t['bg_0']}"/>
-      <stop offset="55%" stop-color="{t['bg_1']}"/>
-      <stop offset="100%" stop-color="{t['bg_2']}"/>
+      <stop offset="44%" stop-color="{t['bg_1']}"/>
+      <stop offset="80%" stop-color="{t['bg_2']}"/>
+      <stop offset="100%" stop-color="{t['bg_3']}"/>
+    </linearGradient>
+    <linearGradient id="{p}-auroraSilk" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="{t['bokeh_1']}" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="{t['bokeh_2']}" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="{t['bokeh_3']}" stop-opacity="0.24"/>
+    </linearGradient>
+    <linearGradient id="{p}-animeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{t['mint']}"/>
+      <stop offset="45%" stop-color="{t['sky']}"/>
+      <stop offset="100%" stop-color="{t['sakura']}"/>
     </linearGradient>
     <linearGradient id="{p}-rim" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="{t['rim_light']}" stop-opacity="0"/>
@@ -1233,27 +1289,12 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
       <stop offset="70%" stop-color="{t['sakura']}" stop-opacity="{t['rim_opacity']}"/>
       <stop offset="100%" stop-color="{t['rim_light']}" stop-opacity="0"/>
     </linearGradient>
-    <radialGradient id="{p}-wingUpper" cx="18%" cy="55%" r="85%">
-      <stop offset="0%" stop-color="{t['pearl']}" stop-opacity="0.98"/>
-      <stop offset="46%" stop-color="{t['ice']}" stop-opacity="0.92"/>
-      <stop offset="100%" stop-color="{t['sky']}" stop-opacity="0.88"/>
-    </radialGradient>
-    <linearGradient id="{p}-wingLower" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="{t['pearl']}" stop-opacity="0.94"/>
-      <stop offset="42%" stop-color="{t['wisteria']}" stop-opacity="0.86"/>
-      <stop offset="100%" stop-color="{t['sakura']}" stop-opacity="0.88"/>
-    </linearGradient>
-    <linearGradient id="{p}-coreGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="{t['pearl']}"/>
-      <stop offset="55%" stop-color="{t['ice']}"/>
-      <stop offset="100%" stop-color="{t['sakura']}"/>
-    </linearGradient>
     <linearGradient id="{p}-shootGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="{t['pearl']}" stop-opacity="0"/>
       <stop offset="100%" stop-color="{t['pearl']}" stop-opacity="0.95"/>
     </linearGradient>
     <radialGradient id="{p}-bfGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="{t['ice']}" stop-opacity="0.54"/>
+      <stop offset="0%" stop-color="{t['ice']}" stop-opacity="0.56"/>
       <stop offset="55%" stop-color="{t['wisteria']}" stop-opacity="0.24"/>
       <stop offset="100%" stop-color="{t['sakura']}" stop-opacity="0"/>
     </radialGradient>
@@ -1265,7 +1306,7 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
       <stop offset="0%" stop-color="{t['bokeh_2']}" stop-opacity="{t['glow_op_2']}"/>
       <stop offset="100%" stop-color="{t['bokeh_2']}" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="{p}-terrainSakura" cx="50%" cy="50%" r="50%">
+    <radialGradient id="{p}-orbSakura" cx="50%" cy="50%" r="50%">
       <stop offset="0%" stop-color="{t['bokeh_3']}" stop-opacity="{t['glow_op_3']}"/>
       <stop offset="100%" stop-color="{t['bokeh_3']}" stop-opacity="0"/>
     </radialGradient>
@@ -1277,11 +1318,11 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
 
   <g clip-path="url(#{p}-cardClip)">
     <rect width="{W}" height="{H}" fill="url(#{p}-bg)"/>
-    <rect x="40" y="0.8" width="760" height="1.4" fill="url(#{p}-rim)"/>
-    <circle cx="430" cy="145" r="225" fill="url(#{p}-terrainSky)"/>
-    <circle cx="710" cy="185" r="190" fill="url(#{p}-terrainWist)"/>
-    <circle cx="150" cy="115" r="185" fill="url(#{p}-terrainSakura)"/>
-    {render_anime_sky_backdrop(W, H, p, t, seed=2)}
+    <rect x="40" y="0.8" width="760" height="1.5" fill="url(#{p}-rim)"/>
+    <circle cx="430" cy="145" r="235" fill="url(#{p}-terrainSky)"/>
+    <circle cx="710" cy="185" r="200" fill="url(#{p}-terrainWist)"/>
+    <circle cx="150" cy="115" r="195" fill="url(#{p}-orbSakura)"/>
+    {render_dreamscape_backdrop(W, H, p, t, variant="terrain")}
 
     <!-- Header -->
     <g transform="translate(28, 18)">
@@ -1309,7 +1350,7 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
       {"".join(prisms)}
     </g>
 
-    <!-- Starlight Peak Halos & Pearl-Sky Butterfly -->
+    <!-- Starlight Peak Halos & Real Artwork Butterfly -->
     <g>
       {"".join(peak_halos)}
       {peak_butterfly}
@@ -1319,15 +1360,15 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
     {"".join(month_labels)}
 
     <!-- Footer Bar -->
-    <text x="28" y="279" font-family="{FONT_MONO}" font-size="9.5" fill="{t['text_muted']}">WINDOW {esc(date_span)} · {metrics['active_days']} ACTIVE DAYS</text>
-    <g transform="translate(362, 265)">
-      <rect width="136" height="20" rx="10" fill="{t['pill_bg']}" stroke="{t['sky']}" stroke-opacity="0.52" stroke-width="0.9"/>
-      <circle cx="11" cy="10" r="2.5" fill="{t['sakura']}"/>
-      <text x="20" y="13.5" font-family="{FONT_MONO}" font-size="8.8" font-weight="700" letter-spacing="0.7" fill="{t['sky']}">INTERACTIVE 3D ↗</text>
+    <text x="28" y="281" font-family="{FONT_MONO}" font-size="9.5" fill="{t['text_muted']}">WINDOW {esc(date_span)} · {metrics['active_days']} ACTIVE DAYS</text>
+    <g transform="translate(360, 267)">
+      <rect width="140" height="21" rx="10.5" fill="{t['pill_bg']}" fill-opacity="0.92" stroke="url(#{p}-animeGrad)" stroke-width="1.1"/>
+      <circle cx="12" cy="10.5" r="2.6" fill="{t['sakura']}"/>
+      <text x="22" y="14" font-family="{FONT_MONO}" font-size="8.9" font-weight="700" letter-spacing="0.7" fill="{t['sky']}">INTERACTIVE 3D ↗</text>
     </g>
-    <text x="688" y="279" text-anchor="end" font-family="{FONT_MONO}" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="{t['text_muted']}">LESS</text>
+    <text x="688" y="281" text-anchor="end" font-family="{FONT_MONO}" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="{t['text_muted']}">LESS</text>
     {"".join(legend_swatches)}
-    <text x="780" y="279" font-family="{FONT_MONO}" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="{t['sakura']}">FLARE</text>
+    <text x="780" y="281" font-family="{FONT_MONO}" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="{t['sakura']}">FLARE</text>
   </g>
 
   <rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="18" fill="none" stroke="{t['border']}" stroke-opacity="{t['border_opacity']}" stroke-width="1"/>
@@ -1352,12 +1393,14 @@ def render_project_pill(badge: dict[str, Any], theme_name: str) -> str:
   <g clip-path="url(#{pid}-clip)">
     <rect width="{W}" height="{H}" fill="{t['badge_bg']}"/>
     <rect width="{kw + 4:.1f}" height="{H}" fill="{t['badge_kicker_bg']}"/>
+    <line x1="14" y1="0.8" x2="{W - 14}" y2="0.8" stroke="{t['pearl']}" stroke-opacity="0.26" stroke-width="0.9"/>
     <line x1="{kw + 4:.1f}" y1="5" x2="{kw + 4:.1f}" y2="{H - 5}" stroke="{t['badge_border']}" stroke-width="1"/>
-    <circle cx="13" cy="15" r="3" fill="{accent}"/>
+    <circle cx="13" cy="15" r="5" fill="{accent}" opacity="0.22"/>
+    <circle cx="13" cy="15" r="2.8" fill="{accent}"/>
     <text x="22" y="18.6" font-family="{FONT_MONO}" font-size="9.5" font-weight="700" letter-spacing="0.9" fill="{t['badge_kicker_text']}">{esc(kicker)}</text>
     <text x="{kw + 15:.1f}" y="18.8" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{t['badge_text']}">{esc(label)}</text>
   </g>
-  <rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="15" fill="none" stroke="{accent}" stroke-opacity="0.52" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="15" fill="none" stroke="{accent}" stroke-opacity="0.54" stroke-width="1"/>
 </svg>'''
 
 
@@ -1370,7 +1413,8 @@ def render_stack_pill(badge: dict[str, Any], theme_name: str) -> str:
     H = 26
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{esc(label)}">
   <rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="13" fill="{t['badge_bg']}" stroke="{t['badge_border']}" stroke-width="1"/>
-  <circle cx="14" cy="13" r="5" fill="{esc(dot)}" opacity="0.22"/>
+  <line x1="12" y1="0.8" x2="{W - 12}" y2="0.8" stroke="{t['pearl']}" stroke-opacity="0.22" stroke-width="0.9"/>
+  <circle cx="14" cy="13" r="5" fill="{esc(dot)}" opacity="0.24"/>
   <circle cx="14" cy="13" r="3" fill="{esc(dot)}"/>
   <text x="24" y="16.7" font-family="{FONT_MONO}" font-size="10.5" font-weight="600" fill="{t['badge_text']}">{esc(label)}</text>
 </svg>'''

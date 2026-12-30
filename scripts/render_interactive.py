@@ -358,14 +358,25 @@ HTML_TEMPLATE = r'''<!doctype html>
     position: fixed;
     right: 22px;
     bottom: 138px;
-    width: 110px;
+    width: 112px;
     pointer-events: none;
     z-index: 8;
-    filter: drop-shadow(0 8px 22px rgba(103, 232, 249, 0.35));
+    filter: drop-shadow(0 8px 24px rgba(147, 197, 253, 0.42));
     animation: chibiBob 5.8s ease-in-out infinite;
     transition: opacity .25s ease;
   }
-  .chibi-companion.hidden { opacity: 0; }
+  .bf-companion {
+    position: fixed;
+    right: 122px;
+    bottom: 228px;
+    width: 48px;
+    pointer-events: none;
+    z-index: 8;
+    filter: drop-shadow(0 4px 16px rgba(186, 230, 253, 0.55));
+    animation: chibiBob 4.6s ease-in-out 0.9s infinite;
+    transition: opacity .25s ease;
+  }
+  .chibi-companion.hidden, .bf-companion.hidden { opacity: 0; }
   @keyframes chibiBob {
     0%, 100% { transform: translateY(0px); }
     50% { transform: translateY(-8px); }
@@ -373,6 +384,7 @@ HTML_TEMPLATE = r'''<!doctype html>
   @media (max-width: 820px) {
     .stats-strip { display: none; }
     .chibi-companion { width: 78px; bottom: 196px; right: 10px; }
+    .bf-companion { width: 34px; bottom: 266px; right: 78px; }
     .inspector { min-width: 100%; }
   }
 </style>
@@ -418,6 +430,7 @@ HTML_TEMPLATE = r'''<!doctype html>
     </div>
   </div>
 
+  <img class="bf-companion" id="bf-img" alt="SP Firefly Butterfly" />
   <img class="chibi-companion" id="chibi-img" alt="SP Firefly Chibi" />
 
   <div class="hud-bottom">
@@ -461,6 +474,7 @@ HTML_TEMPLATE = r'''<!doctype html>
 const METRICS = __METRICS_JSON__;
 const CONFIG = __CONFIG_JSON__;
 const CHIBI_SRC = __CHIBI_SRC__;
+const BF_SRC = __BF_SRC__;
 
 const PALETTES = {
   dark: {
@@ -532,10 +546,16 @@ if (METRICS.avatar_data_uri) {
   document.getElementById("avatar-box").appendChild(img);
 }
 const chibiEl = document.getElementById("chibi-img");
+const bfEl = document.getElementById("bf-img");
 if (CHIBI_SRC) {
   chibiEl.src = CHIBI_SRC;
 } else {
   chibiEl.style.display = "none";
+}
+if (BF_SRC) {
+  bfEl.src = BF_SRC;
+} else {
+  bfEl.style.display = "none";
 }
 
 // Flatten 53x7 cells
@@ -652,6 +672,7 @@ document.getElementById("btn-chibi").onclick = (e) => {
   state.showChibi = !state.showChibi;
   e.currentTarget.classList.toggle("active", state.showChibi);
   chibiEl.classList.toggle("hidden", !state.showChibi);
+  bfEl.classList.toggle("hidden", !state.showChibi);
 };
 document.getElementById("height-slider").oninput = (e) => {
   state.heightScale = parseFloat(e.target.value);
@@ -840,28 +861,49 @@ function renderFrame(now) {
 
   ctx.clearRect(0, 0, vw, vh);
 
-  // Subtle ambient aurora glow & floating firefly motes
-  const g1 = ctx.createRadialGradient(vw * 0.5, vh * 0.48, 20, vw * 0.5, vh * 0.48, Math.max(vw, vh) * 0.48);
-  g1.addColorStop(0, state.theme === "dark" ? "rgba(56,189,248,0.11)" : "rgba(56,189,248,0.12)");
-  g1.addColorStop(0.55, state.theme === "dark" ? "rgba(192,132,252,0.06)" : "rgba(192,132,252,0.08)");
+  // Soft anime starlight aurora blooms + gentle twilight cloud mist
+  const g1 = ctx.createRadialGradient(vw * 0.45, vh * 0.42, 20, vw * 0.45, vh * 0.42, Math.max(vw, vh) * 0.50);
+  g1.addColorStop(0, state.theme === "dark" ? "rgba(125,211,252,0.14)" : "rgba(125,211,252,0.18)");
+  g1.addColorStop(0.50, state.theme === "dark" ? "rgba(196,181,253,0.09)" : "rgba(196,181,253,0.12)");
   g1.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = g1;
   ctx.fillRect(0, 0, vw, vh);
 
+  const g2 = ctx.createRadialGradient(vw * 0.78, vh * 0.24, 10, vw * 0.78, vh * 0.24, Math.max(vw, vh) * 0.36);
+  g2.addColorStop(0, state.theme === "dark" ? "rgba(251,207,232,0.10)" : "rgba(249,168,212,0.15)");
+  g2.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, vw, vh);
+
+  // Twinkling anime 4-point star sparkles & soft bokeh firefly motes
   for (const m of motes) {
     m.x = (m.x + m.vx + 1) % 1;
     m.y = (m.y + m.vy + 1) % 1;
     const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.9 + m.phase));
     const mx = m.x * vw, my = m.y * vh;
-    ctx.globalAlpha = pulse * (state.theme === "dark" ? 0.55 : 0.38);
+    ctx.globalAlpha = pulse * (state.theme === "dark" ? 0.38 : 0.28);
     ctx.fillStyle = pal.motes[m.ci];
     ctx.beginPath();
-    ctx.arc(mx, my, m.r * 2.8, 0, Math.PI * 2);
+    ctx.arc(mx, my, m.r * 3.8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = pulse * 0.9;
-    ctx.beginPath();
-    ctx.arc(mx, my, m.r * 0.9, 0, Math.PI * 2);
-    ctx.fill();
+    if (m.ci === 0 || m.ci === 4) {
+      // 4-point star twinkle
+      const sr = m.r * 2.4;
+      ctx.globalAlpha = pulse * 0.9;
+      ctx.fillStyle = state.theme === "dark" ? "#ffffff" : pal.motes[m.ci];
+      ctx.beginPath();
+      ctx.moveTo(mx, my - sr); ctx.lineTo(mx + sr * 0.22, my - sr * 0.22);
+      ctx.lineTo(mx + sr, my); ctx.lineTo(mx + sr * 0.22, my + sr * 0.22);
+      ctx.lineTo(mx, my + sr); ctx.lineTo(mx - sr * 0.22, my + sr * 0.22);
+      ctx.lineTo(mx - sr, my); ctx.lineTo(mx - sr * 0.22, my - sr * 0.22);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.globalAlpha = pulse * 0.88;
+      ctx.beginPath();
+      ctx.arc(mx, my, m.r * 0.95, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.globalAlpha = 1;
 
@@ -1035,7 +1077,7 @@ def render_interactive_page(metrics: dict[str, Any], config: dict[str, Any], out
     out_dir.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
 
-    # Copy chibi sprite into dist/ so GitHub Pages serves it cleanly alongside index.html
+    # Copy chibi + real butterfly sprites into dist/ so GitHub Pages serves them cleanly
     chibi_src = ASSETS_DIR / "firefly-chibi.png"
     chibi_rel = "null"
     if chibi_src.exists():
@@ -1043,6 +1085,14 @@ def render_interactive_page(metrics: dict[str, Any], config: dict[str, Any], out
         shutil.copy2(chibi_src, dst_chibi)
         written.append(dst_chibi)
         chibi_rel = '"firefly-chibi.png"'
+
+    bf_src = ASSETS_DIR / "butterfly-1.png"
+    bf_rel = "null"
+    if bf_src.exists():
+        dst_bf = out_dir / "butterfly-1.png"
+        shutil.copy2(bf_src, dst_bf)
+        written.append(dst_bf)
+        bf_rel = '"butterfly-1.png"'
 
     # Export clean metrics.json (without giant base64 strings if someone inspects JSON)
     public_metrics = {k: v for k, v in metrics.items() if k != "avatar_data_uri"}
@@ -1063,6 +1113,7 @@ def render_interactive_page(metrics: dict[str, Any], config: dict[str, Any], out
         .replace("__METRICS_JSON__", safe_metrics)
         .replace("__CONFIG_JSON__", safe_config)
         .replace("__CHIBI_SRC__", chibi_rel)
+        .replace("__BF_SRC__", bf_rel)
     )
     index_path = out_dir / "index.html"
     index_path.write_text(html_out, encoding="utf-8")
