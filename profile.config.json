@@ -2,7 +2,7 @@
   "username": "XiYue-FireFly",
   "display_name": "Firefly",
   "subtitle_tag": "XIYUE-FIREFLY",
-  "tagline": "微光虽小，亦照前路 · Building AI Agents, Automation & Full-Stack Tools",
+  "tagline": "愿此行，终抵群星 · 破茧成蝶，以代码织就星海微光",
   "focus_pills": [
     "AI Agents",
     "Automation",
@@ -31,18 +31,53 @@
   "exclude_repos": [],
   "max_active_repos": 4,
   "max_languages": 5,
-  "badges": {
-    "featured_repo": {
-      "label": "FEATURED",
-      "text": "architect9331/MaaPetit",
+  "project_badges": [
+    {
+      "id": "badge-maapetit",
+      "kicker": "CONTRIB",
+      "label": "MaaPetit",
       "url": "https://github.com/architect9331/MaaPetit",
-      "color": "d97706"
+      "accent": "emerald"
     },
-    "project_repo": {
-      "label": "BUILDING",
-      "text": "AgentHub",
+    {
+      "id": "badge-agenthub",
+      "kicker": "PROJECT",
+      "label": "AgentHub",
       "url": "https://github.com/XiYue-FireFly/AgentHub",
-      "color": "0d9488"
+      "accent": "cyan"
+    },
+    {
+      "id": "badge-xuexitong",
+      "kicker": "TOOL",
+      "label": "Xuexitong Helper",
+      "url": "https://github.com/XiYue-FireFly/Xuexitong-Answer-Helper",
+      "accent": "lilac"
     }
-  }
+  ],
+  "stack_badges": [
+    {
+      "id": "stack-ts",
+      "label": "TypeScript",
+      "dot": "#3178c6",
+      "accent": "cyan"
+    },
+    {
+      "id": "stack-py",
+      "label": "Python",
+      "dot": "#38bdf8",
+      "accent": "emerald"
+    },
+    {
+      "id": "stack-java",
+      "label": "Java",
+      "dot": "#f59e0b",
+      "accent": "gold"
+    },
+    {
+      "id": "stack-vue",
+      "label": "Vue",
+      "dot": "#2ef2a5",
+      "accent": "emerald"
+    }
+  ]
 }

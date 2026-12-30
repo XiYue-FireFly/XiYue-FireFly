@@ -18,9 +18,59 @@
 
 <div align="center">
   <p>
-    <a href="https://github.com/architect9331/MaaPetit"><img height="28" src="https://img.shields.io/badge/CONTRIB-MaaPetit-00b873?style=for-the-badge&labelColor=0c1426" alt="MaaPetit" /></a>
-    <a href="https://github.com/XiYue-FireFly/AgentHub"><img height="28" src="https://img.shields.io/badge/PROJECT-AgentHub-0284c7?style=for-the-badge&labelColor=0c1426" alt="AgentHub" /></a>
-    <a href="https://github.com/XiYue-FireFly/Xuexitong-Answer-Helper"><img height="28" src="https://img.shields.io/badge/TOOL-Xuexitong%20Helper-7c3aed?style=for-the-badge&labelColor=0c1426" alt="Xuexitong Helper" /></a>
-    <img height="28" src="https://hits.sh/github.com/XiYue-FireFly.svg?style=for-the-badge&label=VIEWS&labelColor=0c1426&color=d97706" alt="Profile Views" />
+    <a href="https://github.com/architect9331/MaaPetit">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/badge-maapetit-dark.svg" />
+        <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/badge-maapetit-light.svg" />
+        <img height="30" src="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/badge-maapetit-dark.svg" alt="MaaPetit" />
+      </picture>
+    </a>
+    &nbsp;
+    <a href="https://github.com/XiYue-FireFly/AgentHub">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/badge-agenthub-dark.svg" />
+        <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/badge-agenthub-light.svg" />
+        <img height="30" src="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/badge-agenthub-dark.svg" alt="AgentHub" />
+      </picture>
+    </a>
+    &nbsp;
+    <a href="https://github.com/XiYue-FireFly/Xuexitong-Answer-Helper">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/badge-xuexitong-dark.svg" />
+        <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/badge-xuexitong-light.svg" />
+        <img height="30" src="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/badge-xuexitong-dark.svg" alt="Xuexitong Helper" />
+      </picture>
+    </a>
+  </p>
+  <p>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/stack-ts-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/stack-ts-light.svg" />
+      <img height="26" src="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/stack-ts-dark.svg" alt="TypeScript" />
+    </picture>
+    &nbsp;
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/stack-py-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/stack-py-light.svg" />
+      <img height="26" src="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/stack-py-dark.svg" alt="Python" />
+    </picture>
+    &nbsp;
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/stack-java-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/stack-java-light.svg" />
+      <img height="26" src="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/stack-java-dark.svg" alt="Java" />
+    </picture>
+    &nbsp;
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/stack-vue-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/stack-vue-light.svg" />
+      <img height="26" src="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/stack-vue-dark.svg" alt="Vue" />
+    </picture>
+    &nbsp;
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://hits.sh/github.com/XiYue-FireFly.svg?style=flat-square&label=VIEWS&labelColor=15233e&color=00b873" />
+      <source media="(prefers-color-scheme: light)" srcset="https://hits.sh/github.com/XiYue-FireFly.svg?style=flat-square&label=VIEWS&labelColor=eef6fb&color=00b873" />
+      <img height="26" src="https://hits.sh/github.com/XiYue-FireFly.svg?style=flat-square&label=VIEWS&labelColor=15233e&color=00b873" alt="Profile Views" />
+    </picture>
   </p>
 </div>
