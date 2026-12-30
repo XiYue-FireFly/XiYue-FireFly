@@ -20,12 +20,53 @@ from typing import Any
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 
 
-def load_chibi_data_uri() -> str | None:
-    chibi_path = ASSETS_DIR / "firefly-chibi.png"
-    if not chibi_path.exists():
+def load_asset_data_uri(filename: str) -> str | None:
+    asset_path = ASSETS_DIR / filename
+    if not asset_path.exists():
         return None
-    b64 = base64.b64encode(chibi_path.read_bytes()).decode("ascii")
+    b64 = base64.b64encode(asset_path.read_bytes()).decode("ascii")
     return f"data:image/png;base64,{b64}"
+
+
+def load_chibi_data_uri() -> str | None:
+    return load_asset_data_uri("firefly-chibi.png")
+
+
+def load_butterfly_data_uri() -> str | None:
+    return load_asset_data_uri("butterfly-1.png")
+
+
+def render_real_butterfly(
+    cx: float,
+    cy: float,
+    size: float,
+    rotate: float,
+    prefix: str,
+    t: dict[str, Any],
+    opacity: float = 0.96,
+    flip_x: bool = False,
+    float_cls: str = "",
+    glow: bool = True,
+) -> str:
+    """Place the real stained-glass anime butterfly extracted from the user's SP Firefly artwork via <use>."""
+    aspect = 126.0 / 136.0
+    w = size
+    h = size * aspect
+    sx = -w / 136.0 if flip_x else w / 136.0
+    sy = h / 126.0
+    halo = (
+        f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{size * 0.62:.1f}" fill="url(#{prefix}-bfGlow)" opacity="{opacity * 0.52:.2f}"/>'
+        if glow
+        else ""
+    )
+    outer_open = f'<g class="{float_cls}">' if float_cls else ""
+    outer_close = "</g>" if float_cls else ""
+    return (
+        f"{outer_open}{halo}"
+        f'<g transform="translate({cx:.1f},{cy:.1f}) rotate({rotate:.1f}) scale({sx:.4f},{sy:.4f}) translate(-68,-63)" opacity="{opacity:.2f}">'
+        f'<use href="#{prefix}-realBf"/>'
+        f"</g>{outer_close}"
+    )
 
 
 THEMES: dict[str, dict[str, Any]] = {
@@ -499,22 +540,36 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
     )
 
     chibi_uri = load_chibi_data_uri()
+    bf_uri = load_butterfly_data_uri()
+    bf_def = (
+        f'<image id="{p}-realBf" width="136" height="126" href="{bf_uri}" preserveAspectRatio="xMidYMid meet"/>'
+        if bf_uri
+        else ""
+    )
+
     if chibi_uri:
+        sky_bf = (
+            render_real_butterfly(426, 66, 44, -8, p, t, opacity=0.92, flip_x=False, float_cls="bf-float-slow")
+            + render_real_butterfly(552, 66, 28, 12, p, t, opacity=0.82, flip_x=True, float_cls="bf-float", glow=False)
+            if bf_uri
+            else render_anime_butterfly(430, 62, 0.36, 18, p, t, opacity=0.86, detailed=True, float_cls="bf-float-slow")
+        )
         hero_stage = (
             f'<circle cx="502" cy="124" r="66" fill="url(#{p}-bfGlow)" opacity="0.68"/>'
             f'<ellipse cx="500" cy="194" rx="34" ry="5.5" fill="{t["ice"]}" opacity="0.18"/>'
-            + render_anime_butterfly(430, 62, 0.36, 18, p, t, opacity=0.86, detailed=True, float_cls="bf-float-slow")
+            + sky_bf
             + f'<g class="bf-float">'
             f'<image x="442" y="48" width="120" height="138" href="{chibi_uri}" preserveAspectRatio="xMidYMid meet"/>'
             f"</g>"
         )
     else:
         hero_stage = (
-            render_anime_butterfly(506, 78, 0.96, -15, p, t, opacity=0.96, detailed=True, float_cls="bf-float", breathe=True)
-            + render_anime_butterfly(442, 65, 0.44, 16, p, t, opacity=0.84, detailed=True, float_cls="bf-float-slow")
+            render_real_butterfly(504, 80, 68, -10, p, t, opacity=0.96, float_cls="bf-float")
+            if bf_uri
+            else render_anime_butterfly(506, 78, 0.96, -15, p, t, opacity=0.96, detailed=True, float_cls="bf-float", breathe=True)
         )
 
-    # Real GitHub Avatar Medallion with anime starlight halo & tiny pearl-ice butterfly
+    # Real GitHub Avatar Medallion with anime starlight halo & real artwork butterfly perched on rim
     av_cx, av_cy, av_r = 60.0, 84.0, 29.0
     if avatar_uri:
         avatar_inner = (
@@ -525,7 +580,11 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
     else:
         avatar_inner = render_anime_butterfly(av_cx, av_cy, 0.62, -8, p, t, opacity=0.98, detailed=True)
 
-    perched_bf = render_anime_butterfly(av_cx + 22.0, av_cy + 20.0, 0.34, 24, p, t, opacity=0.96, detailed=True)
+    perched_bf = (
+        render_real_butterfly(av_cx + 22.0, av_cy + 19.0, 32, 10, p, t, opacity=0.98, flip_x=False, glow=False)
+        if bf_uri
+        else render_anime_butterfly(av_cx + 22.0, av_cy + 20.0, 0.34, 24, p, t, opacity=0.96, detailed=True)
+    )
     avatar_block = f"""
     <g>
       <circle cx="{av_cx:.1f}" cy="{av_cy:.1f}" r="43" fill="url(#{p}-avatarGlow)"/>
@@ -668,6 +727,7 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
     <clipPath id="{p}-avatarClip">
       <circle cx="{av_cx:.1f}" cy="{av_cy:.1f}" r="{av_r:.1f}"/>
     </clipPath>
+    {bf_def}
   </defs>
 
   <g clip-path="url(#{p}-cardClip)">
@@ -848,7 +908,27 @@ def render_telemetry_bento(metrics: dict[str, Any], config: dict[str, Any], them
             f"</g>"
         )
 
-    watermark_bf = render_anime_butterfly(792, 248, 1.38, -22, p, t, opacity=float(t["watermark_opacity"]), detailed=False)
+    bf_uri = load_butterfly_data_uri()
+    bf_def = (
+        f'<image id="{p}-realBf" width="136" height="126" href="{bf_uri}" preserveAspectRatio="xMidYMid meet"/>'
+        if bf_uri
+        else ""
+    )
+    watermark_bf = (
+        render_real_butterfly(792, 246, 96, -12, p, t, opacity=0.22, flip_x=False, glow=False)
+        if bf_uri
+        else render_anime_butterfly(792, 248, 1.38, -22, p, t, opacity=float(t["watermark_opacity"]), detailed=False)
+    )
+    header_bf = (
+        render_real_butterfly(36, 23, 24, -6, p, t, opacity=0.98, flip_x=False, glow=False)
+        if bf_uri
+        else f'''<g transform="translate(34, 24)">
+      <path d="M 0,0 C -3,-6 -9,-7 -10,-3 C -11,0 -6,2 0,1 Z" fill="{t['ice']}"/>
+      <path d="M 0,0 C 3,-6 9,-7 10,-3 C 11,0 6,2 0,1 Z" fill="{t['sky']}"/>
+      <path d="M 0,1 C -4,2 -7,5 -5,7 C -3,8 -1,6 0,1 Z" fill="{t['wisteria']}" opacity="0.92"/>
+      <path d="M 0,1 C 4,2 7,5 5,7 C 3,8 1,6 0,1 Z" fill="{t['sakura']}" opacity="0.92"/>
+    </g>'''
+    )
 
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Anime Starlight Bento Telemetry">
   {SHARED_CSS}
@@ -900,6 +980,7 @@ def render_telemetry_bento(metrics: dict[str, Any], config: dict[str, Any], them
     <clipPath id="{p}-langBarClip">
       <rect x="0" y="0" width="354" height="8" rx="4"/>
     </clipPath>
+    {bf_def}
   </defs>
 
   <g clip-path="url(#{p}-cardClip)">
@@ -911,13 +992,8 @@ def render_telemetry_bento(metrics: dict[str, Any], config: dict[str, Any], them
 
     {watermark_bf}
 
-    <!-- Header with Pastel Pearl-Sky Butterfly Sigil -->
-    <g transform="translate(34, 24)">
-      <path d="M 0,0 C -3,-6 -9,-7 -10,-3 C -11,0 -6,2 0,1 Z" fill="{t['ice']}"/>
-      <path d="M 0,0 C 3,-6 9,-7 10,-3 C 11,0 6,2 0,1 Z" fill="{t['sky']}"/>
-      <path d="M 0,1 C -4,2 -7,5 -5,7 C -3,8 -1,6 0,1 Z" fill="{t['wisteria']}" opacity="0.92"/>
-      <path d="M 0,1 C 4,2 7,5 5,7 C 3,8 1,6 0,1 Z" fill="{t['sakura']}" opacity="0.92"/>
-    </g>
+    <!-- Header with Real Artwork Butterfly Sigil -->
+    {header_bf}
     <text x="52" y="27.5" font-family="{FONT_MONO}" font-size="11" font-weight="700" letter-spacing="1.4" fill="{t['text_primary']}">BENTO TELEMETRY</text>
     <text x="184" y="27.5" font-family="{FONT_MONO}" font-size="10" fill="{t['text_muted']}">· STARLIGHT GITHUB METRICS</text>
     <text x="812" y="27.5" text-anchor="end" font-family="{FONT_MONO}" font-size="10" font-weight="600" fill="{t['text_muted']}">ISSUES: {metrics['issues_total']} · PUBLIC REPOS: {metrics['public_repos']}</text>
@@ -1079,13 +1155,25 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
                     + render_sparkle(cx, cy - 3.5, 4.4, t["pearl"], 0.96, "twinkle-a")
                 )
 
+    bf_uri = load_butterfly_data_uri()
+    bf_def = (
+        f'<image id="{p}-realBf" width="136" height="126" href="{bf_uri}" preserveAspectRatio="xMidYMid meet"/>'
+        if bf_uri
+        else ""
+    )
+
     peak_butterfly = ""
     if highest_pt and highest_val > 0:
-        bx, by = highest_pt[0] + 19.0, max(54.0, highest_pt[1] - 21.0)
+        bx, by = highest_pt[0] + 20.0, max(56.0, highest_pt[1] - 24.0)
+        peak_bf_el = (
+            render_real_butterfly(bx, by, 56, -10, p, t, opacity=0.98, flip_x=False, float_cls="bf-float")
+            if bf_uri
+            else render_anime_butterfly(bx, by, 0.58, -18, p, t, opacity=0.96, detailed=True, float_cls="bf-float", breathe=True)
+        )
         peak_butterfly = (
-            render_anime_butterfly(bx, by, 0.58, -18, p, t, opacity=0.96, detailed=True, float_cls="bf-float", breathe=True)
-            + render_sparkle(bx - 17, by + 6, 3.8, t["ice"], 0.90, "twinkle-b")
-            + render_sparkle(bx + 19, by - 9, 3.6, t["sakura"], 0.90, "twinkle-a")
+            peak_bf_el
+            + render_sparkle(bx - 20, by + 8, 3.8, t["ice"], 0.90, "twinkle-b")
+            + render_sparkle(bx + 22, by - 10, 3.6, t["sakura"], 0.90, "twinkle-a")
         )
 
     chibi_uri = load_chibi_data_uri()
@@ -1102,6 +1190,11 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
             f'<image x="668" y="42" width="100" height="115" href="{chibi_uri}" preserveAspectRatio="xMidYMid meet"/>'
             f"</g>"
         )
+    sky_bf = (
+        render_real_butterfly(166, 74, 42, 8, p, t, opacity=0.92, flip_x=True, float_cls="bf-float")
+        if bf_uri
+        else render_anime_butterfly(166, 74, 0.38, 14, p, t, opacity=0.84, detailed=True, float_cls="bf-float")
+    )
     sky_accents = (
         sky_constellation
         + render_shooting_star(478, 48, 542, 72, p, t, opacity=0.58)
@@ -1110,7 +1203,7 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
         + render_sparkle(218, 66, 4.0, t["wisteria"], 0.82, "twinkle-a")
         + render_sparkle(652, 72, 4.6, t["sakura"], 0.88, "twinkle-b")
         + render_sparkle(778, 84, 4.0, t["ice"], 0.86, "twinkle-a")
-        + render_anime_butterfly(166, 74, 0.38, 14, p, t, opacity=0.84, detailed=True, float_cls="bf-float")
+        + sky_bf
     )
 
     legend_swatches = []
@@ -1179,6 +1272,7 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
     <clipPath id="{p}-cardClip">
       <rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="18"/>
     </clipPath>
+    {bf_def}
   </defs>
 
   <g clip-path="url(#{p}-cardClip)">
