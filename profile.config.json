@@ -1,0 +1,48 @@
+{
+  "username": "XiYue-FireFly",
+  "display_name": "Firefly",
+  "subtitle_tag": "XIYUE-FIREFLY",
+  "tagline": "微光虽小，亦照前路 · Building AI Agents, Automation & Full-Stack Tools",
+  "focus_pills": [
+    "AI Agents",
+    "Automation",
+    "Full-Stack"
+  ],
+  "achievements": [
+    "Pull Shark",
+    "Pair Extraordinaire",
+    "Quickdraw"
+  ],
+  "ignore_languages": [
+    "CSS",
+    "Less",
+    "SCSS",
+    "HTML",
+    "FreeMarker",
+    "Batchfile",
+    "NSIS",
+    "Shell",
+    "PowerShell",
+    "Makefile",
+    "Dockerfile",
+    "HLSL",
+    "Objective-C"
+  ],
+  "exclude_repos": [],
+  "max_active_repos": 4,
+  "max_languages": 5,
+  "badges": {
+    "featured_repo": {
+      "label": "FEATURED",
+      "text": "architect9331/MaaPetit",
+      "url": "https://github.com/architect9331/MaaPetit",
+      "color": "d97706"
+    },
+    "project_repo": {
+      "label": "BUILDING",
+      "text": "AgentHub",
+      "url": "https://github.com/XiYue-FireFly/AgentHub",
+      "color": "0d9488"
+    }
+  }
+}
