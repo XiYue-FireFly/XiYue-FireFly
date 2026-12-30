@@ -18,43 +18,43 @@ HTML_TEMPLATE = r'''<!doctype html>
 <title>__TITLE__ · Interactive 3D Firefly Terrain</title>
 <style>
   :root {
-    --bg-0: #060914;
-    --bg-1: #0c1328;
-    --bg-2: #0c0f22;
-    --surface: rgba(15, 24, 49, 0.78);
-    --surface-strong: rgba(14, 22, 45, 0.92);
-    --border: rgba(147, 197, 253, 0.22);
-    --border-accent: rgba(103, 232, 249, 0.48);
+    --bg-0: #0e1328;
+    --bg-1: #171f3f;
+    --bg-2: #1c1c3e;
+    --surface: rgba(22, 31, 61, 0.78);
+    --surface-strong: rgba(20, 29, 58, 0.94);
+    --border: rgba(196, 181, 253, 0.28);
+    --border-accent: rgba(147, 197, 253, 0.56);
     --text: #f8fafc;
-    --text-sub: #cbd5e1;
-    --muted: #8297b8;
-    --aqua: #67e8f9;
-    --cyan: #38bdf8;
-    --mint: #2ef2c2;
-    --lilac: #c084fc;
-    --rose: #f0abfc;
-    --pill-bg: rgba(18, 28, 56, 0.82);
-    --pill-active-bg: linear-gradient(135deg, #2ef2c2, #38bdf8 52%, #c084fc);
-    --pill-active-text: #060914;
+    --text-sub: #dbeafe;
+    --muted: #9eb0d4;
+    --aqua: #93c5fd;
+    --cyan: #7dd3fc;
+    --mint: #6ee7d8;
+    --lilac: #c4b5fd;
+    --rose: #fbcfe8;
+    --pill-bg: rgba(27, 37, 72, 0.84);
+    --pill-active-bg: linear-gradient(135deg, #6ee7d8, #93c5fd 48%, #fbcfe8);
+    --pill-active-text: #131a34;
   }
   body.light {
     --bg-0: #fcfdff;
-    --bg-1: #f2f7ff;
-    --bg-2: #f8f2ff;
-    --surface: rgba(255, 255, 255, 0.82);
-    --surface-strong: rgba(255, 255, 255, 0.95);
-    --border: rgba(148, 174, 207, 0.45);
-    --border-accent: rgba(2, 132, 199, 0.45);
-    --text: #0f172a;
-    --text-sub: #334155;
-    --muted: #64748b;
-    --aqua: #0891b2;
-    --cyan: #0284c7;
-    --mint: #0d9488;
-    --lilac: #9333ea;
-    --rose: #c026d3;
-    --pill-bg: rgba(239, 246, 255, 0.9);
-    --pill-active-bg: linear-gradient(135deg, #0284c7, #6366f1 55%, #9333ea);
+    --bg-1: #f0f6ff;
+    --bg-2: #fdf2f8;
+    --surface: rgba(255, 255, 255, 0.84);
+    --surface-strong: rgba(255, 255, 255, 0.96);
+    --border: rgba(199, 214, 242, 0.72);
+    --border-accent: rgba(96, 165, 250, 0.56);
+    --text: #1e2540;
+    --text-sub: #3b4768;
+    --muted: #6b799c;
+    --aqua: #3b82f6;
+    --cyan: #38bdf8;
+    --mint: #14b8a6;
+    --lilac: #8b5cf6;
+    --rose: #ec4899;
+    --pill-bg: rgba(240, 245, 255, 0.92);
+    --pill-active-bg: linear-gradient(135deg, #38bdf8, #818cf8 55%, #f472b6);
     --pill-active-text: #ffffff;
   }
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -464,50 +464,50 @@ const CHIBI_SRC = __CHIBI_SRC__;
 
 const PALETTES = {
   dark: {
-    slabTop: "#101831", slabLeft: "#0a1024", slabRight: "#060b19", slabStroke: "rgba(103,232,249,0.28)",
-    shadow: "rgba(2,4,13,0.48)",
-    label: "rgba(148,163,184,0.85)",
-    gridLine: "rgba(147,197,253,0.08)",
-    bevel: "rgba(248,250,252,0.34)",
-    hoverRim: "#f8fafc",
+    slabTop: "#182243", slabLeft: "#111934", slabRight: "#0c1228", slabStroke: "rgba(147,197,253,0.34)",
+    shadow: "rgba(7,10,24,0.48)",
+    label: "rgba(191,219,254,0.86)",
+    gridLine: "rgba(196,181,253,0.08)",
+    bevel: "rgba(255,255,255,0.44)",
+    hoverRim: "#ffffff",
     prisms: {
-      NONE: ["#18223f", "#111930", "#0c1224"],
-      FIRST_QUARTILE: ["#6366f1", "#4f46e5", "#3730a3"],
-      SECOND_QUARTILE: ["#38bdf8", "#0284c7", "#0369a1"],
-      THIRD_QUARTILE: ["#2ef2c2", "#10b981", "#059669"],
-      FOURTH_QUARTILE: ["#f5d0fe", "#d946ef", "#a21caf"],
+      NONE: ["#212c52", "#182140", "#121933"],
+      FIRST_QUARTILE: ["#8b9cf9", "#6d7fe8", "#5566cc"],
+      SECOND_QUARTILE: ["#7dd3fc", "#49b2f5", "#2d90d6"],
+      THIRD_QUARTILE: ["#7bf0df", "#3cd2be", "#24ad9c"],
+      FOURTH_QUARTILE: ["#ffe4f2", "#f5a3d0", "#c882d6"],
     },
     tiers: {
-      NONE: ["DORMANT", "#1e293b", "#94a3b8"],
-      FIRST_QUARTILE: ["STARLIGHT", "#312e81", "#a5b4fc"],
-      SECOND_QUARTILE: ["AQUA", "#0c4a6e", "#7dd3fc"],
-      THIRD_QUARTILE: ["FIREFLY", "#064e3b", "#6ee7b7"],
-      FOURTH_QUARTILE: ["FLARE PEAK", "#701a75", "#f5d0fe"],
+      NONE: ["DORMANT", "#1e294e", "#9eb0d4"],
+      FIRST_QUARTILE: ["TWILIGHT", "#2c346b", "#c7d2fe"],
+      SECOND_QUARTILE: ["STAR SKY", "#173c63", "#bae6fd"],
+      THIRD_QUARTILE: ["FIREFLY", "#134747", "#99f6e4"],
+      FOURTH_QUARTILE: ["SAKURA FLARE", "#5b2458", "#ffe4f2"],
     },
-    motes: ["#67e8f9", "#38bdf8", "#2ef2c2", "#c084fc", "#f0abfc"]
+    motes: ["#bae6fd", "#93c5fd", "#99f6e4", "#ddd6fe", "#fbcfe8"]
   },
   light: {
-    slabTop: "#edf3fb", slabLeft: "#dde7f4", slabRight: "#cddaea", slabStroke: "rgba(2,132,199,0.28)",
-    shadow: "rgba(148,174,207,0.34)",
-    label: "rgba(71,85,105,0.88)",
-    gridLine: "rgba(99,102,241,0.08)",
-    bevel: "rgba(255,255,255,0.55)",
-    hoverRim: "#0f172a",
+    slabTop: "#eef3fc", slabLeft: "#dfe8f7", slabRight: "#cfdcf0", slabStroke: "rgba(165,188,224,0.55)",
+    shadow: "rgba(180,195,224,0.34)",
+    label: "rgba(76,92,133,0.88)",
+    gridLine: "rgba(129,140,248,0.08)",
+    bevel: "rgba(255,255,255,0.68)",
+    hoverRim: "#1e2540",
     prisms: {
-      NONE: ["#dfe8f4", "#cfdceb", "#bfcfe2"],
+      NONE: ["#e4ebf8", "#d5dff2", "#c5d2ea"],
       FIRST_QUARTILE: ["#a5b4fc", "#818cf8", "#6366f1"],
       SECOND_QUARTILE: ["#7dd3fc", "#38bdf8", "#0284c7"],
-      THIRD_QUARTILE: ["#5eead4", "#14b8a6", "#0d9488"],
-      FOURTH_QUARTILE: ["#f0abfc", "#d946ef", "#a21caf"],
+      THIRD_QUARTILE: ["#5eead4", "#2dd4bf", "#0d9488"],
+      FOURTH_QUARTILE: ["#fbcfe8", "#f472b6", "#c084fc"],
     },
     tiers: {
       NONE: ["DORMANT", "#e2e8f0", "#475569"],
-      FIRST_QUARTILE: ["STARLIGHT", "#e0e7ff", "#4338ca"],
-      SECOND_QUARTILE: ["AQUA", "#e0f2fe", "#0369a1"],
+      FIRST_QUARTILE: ["TWILIGHT", "#e0e7ff", "#4338ca"],
+      SECOND_QUARTILE: ["STAR SKY", "#e0f2fe", "#0369a1"],
       THIRD_QUARTILE: ["FIREFLY", "#ccfbf1", "#0f766e"],
-      FOURTH_QUARTILE: ["FLARE PEAK", "#fae8ff", "#a21caf"],
+      FOURTH_QUARTILE: ["SAKURA FLARE", "#fce7f3", "#be185d"],
     },
-    motes: ["#0284c7", "#6366f1", "#0d9488", "#9333ea", "#c026d3"]
+    motes: ["#60a5fa", "#818cf8", "#2dd4bf", "#c084fc", "#f472b6"]
   }
 };
 
@@ -939,21 +939,21 @@ function renderFrame(now) {
     drawPoly(topPoly, colTop, strokeCol, (isHovered || isLocked) ? 1.8 : 0.55);
     faces.push(topPoly);
 
-    // Peak flare sparkle cap
+    // Peak flare sparkle cap (soft sakura-pearl glow)
     if (c.level === "FOURTH_QUARTILE" && !monthDim) {
       const midX = (t0.sx + t2.sx) * 0.5;
       const midY = (t0.sy + t2.sy) * 0.5;
       const r = (4 + 2 * Math.sin(t * 2.6 + c.wi)) * state.zoom;
       ctx.save();
-      ctx.globalAlpha = 0.55;
-      ctx.fillStyle = "#f0abfc";
+      ctx.globalAlpha = 0.52;
+      ctx.fillStyle = "#fbcfe8";
       ctx.beginPath();
       ctx.arc(midX, midY, r * 1.9, 0, Math.PI * 2);
       ctx.fill();
-      ctx.globalAlpha = 0.95;
+      ctx.globalAlpha = 0.96;
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.arc(midX, midY, r * 0.5, 0, Math.PI * 2);
+      ctx.arc(midX, midY, r * 0.55, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
