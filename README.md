@@ -10,11 +10,13 @@
   <img alt="SP Firefly Bento Telemetry" src="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/telemetry-bento-dark.svg" width="100%" />
 </picture>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/terrain-3d-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/terrain-3d-light.svg" />
-  <img alt="2.5D Firefly Metamorphosis Terrain" src="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/terrain-3d-dark.svg" width="100%" />
-</picture>
+<a href="https://xiyue-firefly.github.io/XiYue-FireFly/" title="点击打开 3D 交互式流萤贡献热力图">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/terrain-3d-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/terrain-3d-light.svg" />
+    <img alt="2.5D Firefly Metamorphosis Terrain (Click for Interactive 3D)" src="https://raw.githubusercontent.com/XiYue-FireFly/XiYue-FireFly/output/terrain-3d-dark.svg" width="100%" />
+  </picture>
+</a>
 
 <div align="center">
   <p>

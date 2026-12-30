@@ -189,6 +189,9 @@ SHARED_CSS = """
       .mote-a { animation: pulseSoft 4.2s ease-in-out infinite; }
       .mote-b { animation: pulseSoft 5.4s ease-in-out 1.3s infinite; }
       .mote-c { animation: pulseSoft 4.8s ease-in-out 2.5s infinite; }
+      .prism-glow-1 { animation: prismWave 4.6s ease-in-out infinite; }
+      .prism-glow-2 { animation: prismWave 4.6s ease-in-out 1.2s infinite; }
+      .prism-glow-3 { animation: prismWave 4.6s ease-in-out 2.4s infinite; }
       .twinkle-a { animation: twinkle 3.8s ease-in-out infinite; }
       .twinkle-b { animation: twinkle 5.0s ease-in-out 1.6s infinite; }
       .status-halo {
@@ -212,6 +215,10 @@ SHARED_CSS = """
     @keyframes pulseSoft {
       0%, 100% { opacity: 0.92; }
       50% { opacity: 0.36; }
+    }
+    @keyframes prismWave {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.24); }
     }
     @keyframes twinkle {
       0%, 100% { opacity: 0.95; }
@@ -1007,10 +1014,17 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
                 else ""
             )
 
+            prism_cls = ""
+            if level in ("THIRD_QUARTILE", "FOURTH_QUARTILE"):
+                wave_idx = (w_idx // 6) % 3 + 1
+                prism_cls = f' class="prism-glow-{wave_idx}"'
+
             prisms.append(
+                f'<g{prism_cls}>'
                 f'<polygon points="{front_face}" fill="{c_left}"/>'
                 f'<polygon points="{right_face}" fill="{c_right}"/>'
                 f'<polygon points="{top_face}" fill="{c_top}"{bevel}/>'
+                f'</g>'
             )
 
             if count > highest_val:
@@ -1171,6 +1185,11 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
 
     <!-- Footer Bar -->
     <text x="28" y="279" font-family="{FONT_MONO}" font-size="9.5" fill="{t['text_muted']}">WINDOW {esc(date_span)} · {metrics['active_days']} ACTIVE DAYS</text>
+    <g transform="translate(362, 265)">
+      <rect width="136" height="20" rx="10" fill="{t['pill_bg']}" stroke="{t['aqua']}" stroke-opacity="0.45" stroke-width="0.9"/>
+      <circle cx="11" cy="10" r="2.5" fill="{t['aqua']}"/>
+      <text x="20" y="13.5" font-family="{FONT_MONO}" font-size="8.8" font-weight="700" letter-spacing="0.7" fill="{t['aqua']}">INTERACTIVE 3D ↗</text>
+    </g>
     <text x="688" y="279" text-anchor="end" font-family="{FONT_MONO}" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="{t['text_muted']}">LESS</text>
     {"".join(legend_swatches)}
     <text x="780" y="279" font-family="{FONT_MONO}" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="{t['rose']}">FLARE</text>
