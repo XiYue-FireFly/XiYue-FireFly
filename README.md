@@ -68,9 +68,9 @@
     </picture>
     &nbsp;
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://hits.sh/github.com/XiYue-FireFly.svg?style=flat-square&label=VIEWS&labelColor=15233e&color=00b873" />
-      <source media="(prefers-color-scheme: light)" srcset="https://hits.sh/github.com/XiYue-FireFly.svg?style=flat-square&label=VIEWS&labelColor=eef6fb&color=00b873" />
-      <img height="26" src="https://hits.sh/github.com/XiYue-FireFly.svg?style=flat-square&label=VIEWS&labelColor=15233e&color=00b873" alt="Profile Views" />
+      <source media="(prefers-color-scheme: dark)" srcset="https://hits.sh/github.com/XiYue-FireFly.svg?style=flat-square&label=VIEWS&labelColor=162140&color=8b5cf6" />
+      <source media="(prefers-color-scheme: light)" srcset="https://hits.sh/github.com/XiYue-FireFly.svg?style=flat-square&label=VIEWS&labelColor=f0f5ff&color=7c3aed" />
+      <img height="26" src="https://hits.sh/github.com/XiYue-FireFly.svg?style=flat-square&label=VIEWS&labelColor=162140&color=8b5cf6" alt="Profile Views" />
     </picture>
   </p>
 </div>

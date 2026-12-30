@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import subprocess
@@ -16,6 +17,7 @@ query($login: String!) {
   user(login: $login) {
     name
     login
+    avatarUrl(size: 200)
     bio
     createdAt
     followers { totalCount }
@@ -142,6 +144,25 @@ def fetch_raw_graphql(login: str, token: str) -> dict[str, Any]:
     if "errors" in data and not data.get("data"):
         raise RuntimeError(f"GitHub GraphQL errors: {data['errors']}")
     return data["data"]["user"]
+
+
+def fetch_avatar_data_uri(avatar_url: str | None) -> str | None:
+    if not avatar_url:
+        return None
+    try:
+        req = urllib.request.Request(
+            avatar_url,
+            headers={"User-Agent": "XiYue-FireFly-profile-builder"},
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            raw = resp.read()
+            ctype = resp.headers.get("Content-Type", "image/jpeg").split(";")[0].strip()
+            if not ctype.startswith("image/"):
+                ctype = "image/jpeg"
+            b64 = base64.b64encode(raw).decode("ascii")
+            return f"data:{ctype};base64,{b64}"
+    except Exception:
+        return None
 
 
 def compute_streaks(days: list[dict[str, Any]]) -> tuple[int, int]:
@@ -277,10 +298,14 @@ def normalize_metrics(user: dict[str, Any], config: dict[str, Any]) -> dict[str,
     contrib_stars = sum(r.get("stargazerCount", 0) for r in contrib_nodes)
     top_external = max(contrib_nodes, key=lambda r: r.get("stargazerCount", 0), default=None)
 
+    avatar_url = user.get("avatarUrl") or f"https://avatars.githubusercontent.com/{user['login']}?s=200"
+    avatar_data_uri = fetch_avatar_data_uri(avatar_url)
+
     return {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d UTC"),
         "username": user["login"],
         "name": config.get("display_name") or user.get("name") or user["login"],
+        "avatar_data_uri": avatar_data_uri,
         "followers": user["followers"]["totalCount"],
         "public_repos": user["repositories"]["totalCount"],
         "own_stars": own_stars,
