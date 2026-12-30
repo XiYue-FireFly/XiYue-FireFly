@@ -13,11 +13,22 @@ Features:
 
 from __future__ import annotations
 
+import base64
 import html
 import math
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
+
+
+def load_chibi_data_uri() -> str | None:
+    chibi_path = ASSETS_DIR / "firefly-chibi.png"
+    if not chibi_path.exists():
+        return None
+    b64 = base64.b64encode(chibi_path.read_bytes()).decode("ascii")
+    return f"data:image/png;base64,{b64}"
 
 THEMES: dict[str, dict[str, Any]] = {
     "dark": {
@@ -385,7 +396,7 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
 
     achievements = config.get("achievements", [])
     if achievements:
-        max_avail = 548.0 - px
+        max_avail = 434.0 - px
         ach_text = " · ".join(achievements[:2])
         est_w = len(ach_text) * 6.3 + 32.0
         if est_w > max_avail:
@@ -400,18 +411,17 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
             )
 
     constellation = render_constellation(
-        [(396, 56), (426, 62), (460, 54), (488, 72), (536, 56)],
+        [(394, 56), (424, 62), (456, 52), (518, 56), (552, 68)],
         [(0, 1), (1, 2), (2, 3), (3, 4)],
         t,
     )
 
     motes = [
-        (412, 74, 2.0, t["aqua"], 0.84, "mote-a"),
-        (466, 56, 2.5, t["emerald"], 0.90, "mote-b"),
-        (494, 120, 1.9, t["rose"], 0.86, "mote-c"),
-        (538, 60, 2.3, t["cyan"], 0.80, "mote-a"),
-        (548, 122, 1.8, t["lilac"], 0.78, "mote-b"),
-        (382, 86, 1.4, t["lilac"], 0.70, "mote-c"),
+        (428, 76, 1.9, t["aqua"], 0.84, "mote-a"),
+        (456, 56, 2.3, t["emerald"], 0.90, "mote-b"),
+        (444, 172, 1.9, t["rose"], 0.82, "mote-c"),
+        (548, 60, 2.2, t["cyan"], 0.80, "mote-a"),
+        (552, 178, 1.8, t["lilac"], 0.78, "mote-b"),
         (818, 52, 2.2, t["aqua"], 0.76, "mote-a"),
     ]
     mote_svg = "\n    ".join(
@@ -422,16 +432,28 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
         for mx, my, mr, mc, mo, cls in motes
     )
     sparkles_svg = (
-        render_sparkle(424, 58, 5.4, t["pearl"], 0.90, "twinkle-a")
-        + render_sparkle(540, 96, 4.8, t["rose"], 0.92, "twinkle-b")
-        + render_sparkle(474, 138, 3.8, t["aqua"], 0.82, "twinkle-a")
+        render_sparkle(436, 60, 4.8, t["pearl"], 0.90, "twinkle-a")
+        + render_sparkle(546, 86, 4.8, t["rose"], 0.92, "twinkle-b")
+        + render_sparkle(454, 184, 3.8, t["aqua"], 0.82, "twinkle-a")
         + render_sparkle(806, 186, 4.2, t["lilac"], 0.72, "twinkle-b")
     )
 
-    hero_butterflies = (
-        render_sp_butterfly(508, 78, 0.96, -15, p, t, opacity=0.96, detailed=True, float_cls="bf-float", breathe=True)
-        + render_sp_butterfly(444, 65, 0.44, 16, p, t, opacity=0.80, detailed=False, float_cls="bf-float-slow", breathe=False)
-    )
+    chibi_uri = load_chibi_data_uri()
+    if chibi_uri:
+        # Dedicated stage (x=436..560, y=46..202) for floating SP Firefly chibi sprite + subtle companion butterfly
+        hero_stage = (
+            f'<circle cx="502" cy="124" r="64" fill="url(#{p}-bfGlow)" opacity="0.62"/>'
+            f'<ellipse cx="500" cy="194" rx="34" ry="5.5" fill="{t["aqua"]}" opacity="0.16"/>'
+            + render_sp_butterfly(434, 62, 0.34, 18, p, t, opacity=0.72, detailed=False, float_cls="bf-float-slow")
+            + f'<g class="bf-float">'
+            f'<image x="442" y="48" width="120" height="138" href="{chibi_uri}" preserveAspectRatio="xMidYMid meet"/>'
+            f"</g>"
+        )
+    else:
+        hero_stage = (
+            render_sp_butterfly(508, 78, 0.96, -15, p, t, opacity=0.96, detailed=True, float_cls="bf-float", breathe=True)
+            + render_sp_butterfly(444, 65, 0.44, 16, p, t, opacity=0.80, detailed=False, float_cls="bf-float-slow", breathe=False)
+        )
 
     # Left Avatar Medallion (real GitHub avatar inside rotating celestial astrolabe ring + perched mini butterfly!)
     av_cx, av_cy, av_r = 60.0, 84.0, 29.0
@@ -620,8 +642,8 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
     {mote_svg}
     {sparkles_svg}
 
-    <!-- SP Firefly Iridescent Butterflies in Flight -->
-    {hero_butterflies}
+    <!-- SP Firefly Floating Chibi Stage -->
+    {hero_stage}
 
     <!-- Top Status Bar -->
     <circle class="status-halo" cx="33" cy="24" r="6.8" fill="{t['aqua']}" opacity="0.28"/>
@@ -639,13 +661,13 @@ def render_hero(metrics: dict[str, Any], config: dict[str, Any], theme_name: str
       <rect width="{handle_w:.1f}" height="22" rx="11" fill="{t['surface_2']}" stroke="{t['accent_border']}" stroke-opacity="{t['accent_border_opacity']}" stroke-width="1"/>
       <text x="12" y="14.6" font-family="{FONT_MONO}" font-size="10.8" font-weight="600" fill="{t['aqua']}">@{username}</text>
     </g>
-    <text x="{name_x:.1f}" y="106" font-family="{FONT_MONO}" font-size="10.2" letter-spacing="0.75" fill="{t['text_muted']}">OPEN-SOURCE CONTRIBUTOR · AGENT &amp; AUTOMATION BUILDER</text>
+    <text x="{name_x:.1f}" y="106" font-family="{FONT_MONO}" font-size="10.2" letter-spacing="0.75" fill="{t['text_muted']}">OPEN-SOURCE CONTRIBUTOR · AI AGENT &amp; AUTOMATION</text>
 
-    <!-- Frosted Quote Plaque for Poetic Tagline -->
+    <!-- Frosted Quote Plaque for Poetic Tagline (trimmed cleanly left of Chibi stage) -->
     <g transform="translate(28, 125)">
-      <rect width="516" height="29" rx="9" fill="{t['quote_bg']}" fill-opacity="0.76" stroke="{t['quote_border']}" stroke-opacity="0.65" stroke-width="0.9"/>
+      <rect width="398" height="29" rx="9" fill="{t['quote_bg']}" fill-opacity="0.78" stroke="{t['quote_border']}" stroke-opacity="0.68" stroke-width="0.9"/>
       <rect x="8" y="6" width="3" height="17" rx="1.5" fill="url(#{p}-quoteBar)"/>
-      <text x="20" y="19" font-family="{FONT_SANS}" font-size="12.8" font-weight="600" letter-spacing="0.25" fill="{t['text_primary']}" opacity="0.94">{tagline}</text>
+      <text x="20" y="19" font-family="{FONT_SANS}" font-size="12.6" font-weight="600" letter-spacing="0.2" fill="{t['text_primary']}" opacity="0.94">{tagline}</text>
     </g>
 
     <!-- Focus Pills -->
@@ -1012,17 +1034,29 @@ def render_terrain_3d(metrics: dict[str, Any], config: dict[str, Any], theme_nam
             + render_sparkle(bx + 19, by - 9, 3.4, t["rose"], 0.86, "twinkle-a")
         )
 
+    chibi_uri = load_chibi_data_uri()
     sky_constellation = render_constellation(
         [(74, 96), (118, 76), (168, 86), (218, 66), (262, 78)],
         [(0, 1), (1, 2), (2, 3), (3, 4)],
         t,
     )
+    terrain_chibi = ""
+    if chibi_uri:
+        # Wide-open upper-right starry sky above SEP-NOV so her full floating chibi silhouette shines unobstructed
+        terrain_chibi = (
+            f'<circle cx="718" cy="100" r="56" fill="url(#{p}-bfGlow)" opacity="0.62"/>'
+            f'<g class="bf-float-slow">'
+            f'<image x="668" y="42" width="100" height="115" href="{chibi_uri}" preserveAspectRatio="xMidYMid meet"/>'
+            f"</g>"
+        )
     sky_accents = (
         sky_constellation
-        + render_sparkle(118, 76, 4.6, t["aqua"], 0.74, "twinkle-b")
-        + render_sparkle(218, 66, 3.8, t["lilac"], 0.76, "twinkle-a")
-        + render_sparkle(682, 74, 4.4, t["rose"], 0.74, "twinkle-b")
-        + render_sp_butterfly(162, 76, 0.38, 14, p, t, opacity=0.66, detailed=False, float_cls="bf-float-slow")
+        + terrain_chibi
+        + render_sparkle(118, 76, 4.4, t["aqua"], 0.78, "twinkle-b")
+        + render_sparkle(218, 66, 3.8, t["lilac"], 0.78, "twinkle-a")
+        + render_sparkle(652, 72, 4.4, t["rose"], 0.84, "twinkle-b")
+        + render_sparkle(778, 84, 3.8, t["aqua"], 0.82, "twinkle-a")
+        + render_sp_butterfly(166, 74, 0.36, 14, p, t, opacity=0.68, detailed=False, float_cls="bf-float")
     )
 
     legend_swatches = []
