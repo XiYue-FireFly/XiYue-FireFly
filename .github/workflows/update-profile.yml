@@ -2,9 +2,18 @@ name: Update Firefly Profile SVGs
 
 on:
   schedule:
-    # Auto-refresh every 6 hours
+    # Auto-refresh every 6 hours (automatically switches to Chuxi theme during 02.05-02.08 CST)
     - cron: "0 */6 * * *"
   workflow_dispatch:
+    inputs:
+      theme:
+        description: "Seasonal theme override (auto, default, chuxi)"
+        required: false
+        default: "auto"
+      date:
+        description: "Optional date override YYYY-MM-DD (Asia/Shanghai)"
+        required: false
+        default: ""
   push:
     branches:
       - main
@@ -32,6 +41,8 @@ jobs:
       - name: Fetch GitHub metrics and render SVGs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROFILE_THEME: ${{ github.event.inputs.theme || 'auto' }}
+          PROFILE_DATE: ${{ github.event.inputs.date || '' }}
         run: python scripts/build_profile.py --out dist
 
       - name: Publish SVGs to output branch
