@@ -220,6 +220,8 @@ HTML_TEMPLATE = r'''<!doctype html>
   .season-chip.visible { display: inline-flex; }
   .id-sub {
     font-size: 11.5px;
+    line-height: 1.38;
+    text-wrap: balance;
     color: var(--muted);
     margin-top: 2px;
   }
@@ -249,9 +251,11 @@ HTML_TEMPLATE = r'''<!doctype html>
   }
   .top-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding: 8px 10px;
+    max-width: 100%;
   }
   .btn {
     appearance: none;
@@ -304,7 +308,34 @@ HTML_TEMPLATE = r'''<!doctype html>
     flex-direction: column;
     gap: 8px;
     padding: 12px 14px;
-    max-width: 720px;
+    max-width: min(720px, 100%);
+  }
+  .deck-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .deck-summary {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-sub);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .deck-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .hud-bottom.compact .deck-bar { display: flex; }
+  .hud-bottom.compact.collapsed .deck-body,
+  .hud-bottom.compact.collapsed .inspector { display: none; }
+  .hud-bottom.compact.collapsed .control-deck {
+    padding: 8px 12px;
+    width: 100%;
   }
   .row {
     display: flex;
@@ -485,25 +516,25 @@ HTML_TEMPLATE = r'''<!doctype html>
 
   .chibi-companion {
     position: fixed;
-    right: 22px;
+    right: 18px;
     bottom: 138px;
-    width: 112px;
+    width: 104px;
     pointer-events: none;
-    z-index: 8;
+    z-index: 12;
     filter: var(--chibi-shadow);
     animation: chibiBob 5.8s ease-in-out infinite;
-    transition: opacity .25s ease, filter .25s ease;
+    transition: opacity .25s ease, filter .25s ease, bottom .2s ease;
   }
   .bf-companion {
     position: fixed;
-    right: 122px;
-    bottom: 228px;
-    width: 48px;
+    right: 112px;
+    bottom: 222px;
+    width: 44px;
     pointer-events: none;
-    z-index: 8;
+    z-index: 12;
     filter: var(--bf-shadow);
     animation: chibiBob 4.6s ease-in-out 0.9s infinite;
-    transition: opacity .25s ease, filter .25s ease;
+    transition: opacity .25s ease, filter .25s ease, bottom .2s ease;
   }
   .chibi-companion.hidden, .bf-companion.hidden { opacity: 0; }
   @keyframes chibiBob {
@@ -517,11 +548,29 @@ HTML_TEMPLATE = r'''<!doctype html>
     .chibi-companion, .bf-companion, .state-spinner { animation: none; }
     * { transition: none !important; }
   }
-  @media (max-width: 820px) {
+  @media (max-width: 900px), (max-height: 640px) {
+    .hud-top { top: 10px; left: 10px; right: 10px; gap: 8px; }
+    .hud-bottom { left: 10px; right: 10px; bottom: 10px; gap: 8px; }
     .stats-strip { display: none; }
-    .chibi-companion { width: 78px; bottom: 196px; right: 10px; }
-    .bf-companion { width: 34px; bottom: 266px; right: 78px; }
-    .inspector { min-width: 100%; }
+    .identity { padding: 8px 12px; gap: 10px; max-width: 100%; }
+    .avatar-wrap { width: 34px; height: 34px; }
+    .id-title { font-size: 14.5px; gap: 6px; }
+    .id-sub { font-size: 10.8px; }
+    .top-actions { padding: 6px 8px; gap: 6px; }
+    .btn { padding: 5px 8px; font-size: 11px; border-radius: 9px; }
+    .control-deck { padding: 10px 12px; width: 100%; }
+    .inspector { min-width: 0; width: 100%; padding: 9px 12px; }
+    .ins-count { font-size: 18px; }
+    .chibi-companion { width: 72px; right: 10px; }
+    .bf-companion { width: 30px; right: 74px; }
+  }
+  @media (max-width: 420px) {
+    .identity { width: 100%; }
+    .top-actions { width: 100%; justify-content: flex-start; gap: 5px; padding: 6px 7px; }
+    .btn { padding: 4px 7px; font-size: 10.5px; }
+    .month-btn { padding: 3px 6px; font-size: 10px; }
+    .chibi-companion { width: 64px; right: 8px; }
+    .bf-companion { width: 26px; right: 66px; }
   }
 </style>
 </head>
@@ -580,24 +629,30 @@ HTML_TEMPLATE = r'''<!doctype html>
     </div>
   </div>
 
-  <div class="hud-bottom">
+  <div class="hud-bottom" id="hud-bottom">
     <div class="glass control-deck">
-      <div class="row">
-        <span class="row-label">Camera</span>
-        <button class="btn active" data-cam="iso" aria-pressed="true">45° 等距</button>
-        <button class="btn" data-cam="top" aria-pressed="false">星海俯视</button>
-        <button class="btn" data-cam="low" aria-pressed="false">低空仰望</button>
-        <button class="btn" id="btn-orbit" aria-pressed="false">⟳ 自动巡航</button>
-        <button class="btn" id="btn-reset" title="重置视角 (R)">复位</button>
-        <label class="slider-wrap">
-          <span>高度</span>
-          <input id="height-slider" type="range" min="0.5" max="2.0" step="0.05" value="1.05" aria-label="棱柱高度缩放" />
-        </label>
+      <div class="deck-bar">
+        <span class="deck-summary" id="deck-summary">3D 控制台</span>
+        <button class="btn" id="btn-deck-toggle" aria-expanded="true">收起控制</button>
       </div>
-      <div class="row" id="month-bar">
-        <span class="row-label">Month</span>
+      <div class="deck-body" id="deck-body">
+        <div class="row">
+          <span class="row-label">Camera</span>
+          <button class="btn active" data-cam="iso" aria-pressed="true">45° 等距</button>
+          <button class="btn" data-cam="top" aria-pressed="false">星海俯视</button>
+          <button class="btn" data-cam="low" aria-pressed="false">低空仰望</button>
+          <button class="btn" id="btn-orbit" aria-pressed="false">⟳ 自动巡航</button>
+          <button class="btn" id="btn-reset" title="重置视角 (R)">复位</button>
+          <label class="slider-wrap">
+            <span>高度</span>
+            <input id="height-slider" type="range" min="0.5" max="2.0" step="0.05" value="1.05" aria-label="棱柱高度缩放" />
+          </label>
+        </div>
+        <div class="row" id="month-bar">
+          <span class="row-label">Month</span>
+        </div>
+        <div class="hint-bar">🖱️ 左键拖拽 360° 旋转 · 滚轮缩放 · 悬停查看每日提交 · 点击柱体锁定整周 · [Space] 巡航 · [R] 复位</div>
       </div>
-      <div class="hint-bar">🖱️ 左键拖拽 360° 旋转 · 滚轮缩放 · 悬停查看每日提交 · 点击柱体锁定整周 · [Space] 巡航 · [R] 复位</div>
     </div>
 
     <div class="glass inspector" id="inspector">
@@ -764,15 +819,36 @@ function getMonthDayInTimezone(tzName, dateOverride) {
   }
 }
 
-function isInSeasonalWindow(entry, dateOverride) {
-  const { month, day } = getMonthDayInTimezone(entry.timezone || "Asia/Shanghai", dateOverride);
-  const cur = month * 100 + day;
-  const start = entry.start_month * 100 + entry.start_day;
-  const end = entry.end_month * 100 + entry.end_day;
-  return start <= end ? (cur >= start && cur <= end) : (cur >= start || cur <= end);
+function chuxiWindowUtcForYear(year, entry) {
+  // Asia/Shanghai is fixed UTC+8: start_day 00:00 CST = (start_day - 1) 16:00 UTC
+  // end_day 23:59:59.999 CST = end_day 16:00 UTC (exclusive)
+  const start = Date.UTC(year, (entry.start_month || 2) - 1, (entry.start_day || 5) - 1, 16, 0, 0);
+  const end = Date.UTC(year, (entry.end_month || 2) - 1, entry.end_day || 8, 16, 0, 0);
+  return { start, end };
 }
 
-function resolveSeasonalConfig() {
+function nextSeasonalBoundaryMs(entry, nowMs) {
+  const year = new Date(nowMs).getUTCFullYear();
+  const cur = chuxiWindowUtcForYear(year, entry);
+  if (nowMs < cur.start) return cur.start;
+  if (nowMs < cur.end) return cur.end;
+  return chuxiWindowUtcForYear(year + 1, entry).start;
+}
+
+function isInSeasonalWindow(entry, dateOverride, nowMs = Date.now()) {
+  if (dateOverride) {
+    const { month, day } = getMonthDayInTimezone(entry.timezone || "Asia/Shanghai", dateOverride);
+    const cur = month * 100 + day;
+    const start = entry.start_month * 100 + entry.start_day;
+    const end = entry.end_month * 100 + entry.end_day;
+    return start <= end ? (cur >= start && cur <= end) : (cur >= start || cur <= end);
+  }
+  const year = new Date(nowMs).getUTCFullYear();
+  const { start, end } = chuxiWindowUtcForYear(year, entry);
+  return nowMs >= start && nowMs < end;
+}
+
+function resolveSeasonalConfig(nowMs = Date.now()) {
   const chuxiEntry = (CONFIG.seasonal_themes || []).find(t => t.id === "chuxi") || {
     id: "chuxi",
     timezone: "Asia/Shanghai",
@@ -787,20 +863,23 @@ function resolveSeasonalConfig() {
   const urlTheme = (params.get("theme") || "").toLowerCase();
   const urlDate = params.get("date") || BUILD_SEASONAL.date_override || null;
 
-  if (urlTheme === "chuxi") return { active: true, available: true, entry: chuxiEntry };
-  if (urlTheme === "starlight" || urlTheme === "default") return { active: false, available: false, entry: chuxiEntry };
+  if (urlTheme === "chuxi") return { active: true, available: true, liveClock: false, entry: chuxiEntry };
+  if (urlTheme === "starlight" || urlTheme === "default") return { active: false, available: false, liveClock: false, entry: chuxiEntry };
 
-  if (BUILD_SEASONAL.theme_override === "chuxi") return { active: true, available: true, entry: chuxiEntry };
+  if (BUILD_SEASONAL.theme_override === "chuxi") return { active: true, available: true, liveClock: false, entry: chuxiEntry };
   if (BUILD_SEASONAL.theme_override === "default" || BUILD_SEASONAL.theme_override === "starlight") {
-    return { active: false, available: false, entry: chuxiEntry };
+    return { active: false, available: false, liveClock: false, entry: chuxiEntry };
   }
 
-  const inWindow = isInSeasonalWindow(chuxiEntry, urlDate);
-  return { active: inWindow, available: inWindow, entry: chuxiEntry };
+  const inWindow = isInSeasonalWindow(chuxiEntry, urlDate, nowMs);
+  return { active: inWindow, available: inWindow, liveClock: !urlDate, entry: chuxiEntry };
 }
 
-const seasonalInfo = resolveSeasonalConfig();
+let seasonalInfo = resolveSeasonalConfig();
 const initialMode = (params.get("mode") || "").toLowerCase() === "light" ? "light" : "dark";
+let userSeasonalOverride = null;
+let seasonalTimerId = null;
+let lastSeasonalCheckMs = 0;
 
 // Camera & Interaction State
 const state = {
@@ -831,11 +910,86 @@ const themeBtn = document.getElementById("btn-theme");
 const chibiBtn = document.getElementById("btn-chibi");
 const chibiEl = document.getElementById("chibi-img");
 const bfEl = document.getElementById("bf-img");
+const hudTopEl = document.querySelector(".hud-top");
+const hudBottomEl = document.getElementById("hud-bottom");
+const deckToggleBtn = document.getElementById("btn-deck-toggle");
+const deckSummaryEl = document.getElementById("deck-summary");
 const stateOverlay = document.getElementById("state-overlay");
 const stateSpinner = document.getElementById("state-spinner");
 const stateTitle = document.getElementById("state-title");
 const stateDesc = document.getElementById("state-desc");
 const retryBtn = document.getElementById("btn-retry");
+
+let deckCollapsed = false;
+let userToggledDeck = false;
+
+function syncCompactDeck(force = false) {
+  const compact = window.innerWidth <= 900 || window.innerHeight <= 640;
+  hudBottomEl.classList.toggle("compact", compact);
+  if (compact && (!userToggledDeck || force)) {
+    deckCollapsed = true;
+  } else if (!compact) {
+    deckCollapsed = false;
+  }
+  hudBottomEl.classList.toggle("collapsed", compact && deckCollapsed);
+  deckToggleBtn.textContent = deckCollapsed ? "展开控制" : "收起控制";
+  deckToggleBtn.setAttribute("aria-expanded", String(!deckCollapsed));
+  positionCompanions();
+}
+
+function positionCompanions() {
+  const bottomRect = hudBottomEl ? hudBottomEl.getBoundingClientRect() : null;
+  const safeBottom = bottomRect && bottomRect.height > 0 ? Math.max(8, window.innerHeight - bottomRect.top + 8) : 138;
+  const isSmall = window.innerWidth <= 900 || window.innerHeight <= 640;
+  chibiEl.style.bottom = safeBottom + "px";
+  bfEl.style.bottom = (safeBottom + (isSmall ? 54 : 82)) + "px";
+}
+
+deckToggleBtn.onclick = () => {
+  userToggledDeck = true;
+  deckCollapsed = !deckCollapsed;
+  hudBottomEl.classList.toggle("collapsed", deckCollapsed);
+  deckToggleBtn.textContent = deckCollapsed ? "展开控制" : "收起控制";
+  deckToggleBtn.setAttribute("aria-expanded", String(!deckCollapsed));
+  positionCompanions();
+};
+
+function syncLiveSeasonalWindow() {
+  if (!seasonalInfo.liveClock) return;
+  const nowMs = Date.now();
+  const inWindow = isInSeasonalWindow(seasonalInfo.entry, null, nowMs);
+  const changed = inWindow !== state.seasonalAvailable;
+  if (changed) {
+    state.seasonalAvailable = inWindow;
+    if (!inWindow) {
+      userSeasonalOverride = null;
+      state.seasonal = "starlight";
+    } else {
+      state.seasonal = userSeasonalOverride || "chuxi";
+    }
+    applyTheme();
+  }
+  if (seasonalTimerId !== null) clearTimeout(seasonalTimerId);
+  const boundary = nextSeasonalBoundaryMs(seasonalInfo.entry, nowMs);
+  const delay = Math.max(50, Math.min(boundary - nowMs + 25, 86_400_000));
+  seasonalTimerId = setTimeout(syncLiveSeasonalWindow, delay);
+}
+
+function setBalancedTagline(el, text) {
+  el.textContent = "";
+  const parts = String(text || "").split(" · ");
+  parts.forEach((part, idx) => {
+    if (idx > 0) {
+      const sep = document.createElement("span");
+      sep.textContent = " · ";
+      el.appendChild(sep);
+    }
+    const seg = document.createElement("span");
+    seg.style.display = "inline-block";
+    seg.textContent = part;
+    el.appendChild(seg);
+  });
+}
 
 function applyTheme() {
   const isChuxi = state.seasonal === "chuxi";
@@ -858,9 +1012,17 @@ function applyTheme() {
   }
 
   const taglineEl = document.getElementById("id-tagline");
-  taglineEl.textContent = isChuxi
-    ? (seasonalInfo.entry.tagline || "愿此行，终抵群星 · 除夕烟火映流萤，代码织就万家灯火")
-    : (CONFIG.tagline || "Interactive 3D Firefly Terrain");
+  setBalancedTagline(
+    taglineEl,
+    isChuxi
+      ? (seasonalInfo.entry.tagline || "愿此行，终抵群星 · 除夕烟火映流萤，代码织就万家灯火")
+      : (CONFIG.tagline || "Interactive 3D Firefly Terrain")
+  );
+  if (deckSummaryEl) {
+    const totalStr = (safeMetrics?.total_contributions || 0).toLocaleString();
+    deckSummaryEl.textContent = `${totalStr} total · ${isChuxi ? "除夕红" : "星穹"} · 拖拽旋转`;
+  }
+  requestAnimationFrame(positionCompanions);
 }
 
 function setControlsDisabled(disabled) {
@@ -919,6 +1081,11 @@ if (BF_SRC) {
 }
 
 applyTheme();
+if (seasonalInfo.liveClock) {
+  document.addEventListener("visibilitychange", syncLiveSeasonalWindow);
+  window.addEventListener("focus", syncLiveSeasonalWindow);
+  syncLiveSeasonalWindow();
+}
 
 // Flatten 53x7 cells
 const weeks = forcedState === "empty" ? [] : ((safeMetrics?.weeks || []).slice(-53));
@@ -1007,6 +1174,7 @@ let renderedHits = [];
 
 seasonBtn.onclick = () => {
   state.seasonal = state.seasonal === "chuxi" ? "starlight" : "chuxi";
+  userSeasonalOverride = state.seasonal;
   applyTheme();
 };
 themeBtn.onclick = () => {
@@ -1107,6 +1275,7 @@ function resize() {
   canvas.width = Math.floor(vw * dpr);
   canvas.height = Math.floor(vh * dpr);
   if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  syncCompactDeck();
 }
 window.addEventListener("resize", resize);
 resize();
@@ -1265,6 +1434,12 @@ function renderFrame(now) {
   requestAnimationFrame(renderFrame);
   if (!ctx) return;
 
+  if (seasonalInfo.liveClock && now - lastSeasonalCheckMs >= 500) {
+    lastSeasonalCheckMs = now;
+    const inWindow = isInSeasonalWindow(seasonalInfo.entry, null, Date.now());
+    if (inWindow !== state.seasonalAvailable) syncLiveSeasonalWindow();
+  }
+
   const t = now * 0.001;
   const pal = getActivePalette();
 
@@ -1335,9 +1510,14 @@ function renderFrame(now) {
 
   const cosY = Math.cos(state.yaw), sinY = Math.sin(state.yaw);
   const cosP = Math.cos(state.pitch), sinP = Math.sin(state.pitch);
-  const baseScale = Math.min(vw / 58, vh / 26) * state.zoom;
+  const topRect = hudTopEl ? hudTopEl.getBoundingClientRect() : null;
+  const botRect = hudBottomEl ? hudBottomEl.getBoundingClientRect() : null;
+  const safeTop = topRect ? topRect.bottom + 10 : 80;
+  const safeBottom = botRect && botRect.height > 0 ? Math.min(vh, botRect.top) - 10 : vh - 110;
+  const availH = Math.max(120, safeBottom - safeTop);
+  const baseScale = Math.min((vw - 24) / 56, availH / 16.5) * state.zoom;
   const cx = vw * 0.5;
-  const cy = vh * 0.54;
+  const cy = safeTop + availH * 0.56;
 
   const P = (x, y, z) => project(x, y, z, cosY, sinY, cosP, sinP, baseScale, cx, cy);
 

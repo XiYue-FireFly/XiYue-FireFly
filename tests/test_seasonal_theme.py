@@ -223,6 +223,13 @@ class SeasonalThemeTests(unittest.TestCase):
             self.assertIn(":focus-visible", html_text)
             self.assertIn("state-overlay", html_text)
             self.assertIn("除夕 02.05–02.08", html_text)
+            self.assertIn("syncLiveSeasonalWindow", html_text)
+            self.assertIn("visibilitychange", html_text)
+            self.assertIn("btn-deck-toggle", html_text)
+
+    def test_workflow_cron_hits_beijing_midnight(self) -> None:
+        wf = (ROOT / ".github" / "workflows" / "update-profile.yml").read_text(encoding="utf-8")
+        self.assertIn("0 4,10,16,22 * * *", wf)
 
 
 if __name__ == "__main__":

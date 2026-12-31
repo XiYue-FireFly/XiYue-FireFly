@@ -2,8 +2,9 @@ name: Update Firefly Profile SVGs
 
 on:
   schedule:
-    # Auto-refresh every 6 hours (automatically switches to Chuxi theme during 02.05-02.08 CST)
-    - cron: "0 */6 * * *"
+    # Auto-refresh every 6 hours aligned to Beijing midnight (16:00 UTC = 00:00 Asia/Shanghai)
+    # so the 02.05-02.08 Chuxi theme activates and reverts right at CST midnight
+    - cron: "0 4,10,16,22 * * *"
   workflow_dispatch:
     inputs:
       theme:

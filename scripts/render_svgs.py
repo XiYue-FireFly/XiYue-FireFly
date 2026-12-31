@@ -600,7 +600,7 @@ def render_round_lantern(
         f'<ellipse cx="0" cy="12" rx="8.5" ry="13.2" fill="none" stroke="{t["lantern_cap"]}" stroke-opacity="0.52" stroke-width="0.8"/>'
         f'<ellipse cx="-4.5" cy="9" rx="4.5" ry="6.5" fill="{t["lantern_hi"]}" opacity="0.34"/>'
         f'<rect x="-5.5" y="24.5" width="11" height="3.4" rx="1.2" fill="{t["lantern_cap"]}"/>'
-        f'<text x="0" y="15.8" text-anchor="middle" font-family="{FONT_SANS}" font-size="9.5" font-weight="800" fill="#fef3c7">{esc(char_text)}</text>'
+        f'<text x="0" y="17.6" text-anchor="middle" font-family="{FONT_SANS}" font-size="15" font-weight="700" fill="#fff7db">{esc(char_text)}</text>'
         f'<line x1="0" y1="28" x2="0" y2="39" stroke="{t["lantern_cap"]}" stroke-width="1.3"/>'
         f'<line x1="-2.4" y1="30" x2="-3.4" y2="38" stroke="{t["lantern_body"]}" stroke-width="1.0" opacity="0.88"/>'
         f'<line x1="2.4" y1="30" x2="3.4" y2="38" stroke="{t["lantern_body"]}" stroke-width="1.0" opacity="0.88"/>'
@@ -685,13 +685,13 @@ def render_chuxi_backdrop(W: int, H: int, p: str, t: dict[str, Any], variant: st
     )
     if variant == "hero":
         motifs = (
-            render_firework(402, 74, 26, t["gold"], t["coral"], 0.78, "fw-pulse")
-            + render_firework(558, 72, 20, t["coral"], t["gold_soft"], 0.68, "fw-pulse-b")
-            + render_round_lantern(812, 46, 0.78, t, "lantern-sway", "福")
-            + render_round_lantern(422, 48, 0.64, t, "lantern-sway-b", "春")
+            render_firework(348, 70, 22, t["gold"], t["coral"], 0.74, "fw-pulse")
+            + render_firework(410, 69, 14, t["coral"], t["gold_soft"], 0.64, "fw-pulse-b")
+            + render_round_lantern(384, 50, 0.78, t, "lantern-sway", "春")
+            + render_round_lantern(550, 50, 0.78, t, "lantern-sway-b", "福")
             + '<g class="petal-drift">'
-            + render_plum_blossom(346, 56, 3.8, t["coral"], t["gold_soft"], 0.72)
-            + render_plum_blossom(542, 168, 3.4, t["vermilion"], t["gold_soft"], 0.64)
+            + render_plum_blossom(326, 56, 3.6, t["coral"], t["gold_soft"], 0.70)
+            + render_plum_blossom(436, 172, 3.2, t["vermilion"], t["gold_soft"], 0.62)
             + render_plum_blossom(208, 52, 3.0, t["coral"], t["gold_soft"], 0.56)
             + "</g>"
         )
@@ -1015,8 +1015,15 @@ def render_hero(
 
     if chibi_uri:
         sky_bf = (
-            render_real_butterfly(426, 66, 44, -8, p, t, opacity=0.94, flip_x=False, float_cls="bf-float-slow")
-            + render_real_butterfly(552, 66, 28, 12, p, t, opacity=0.84, flip_x=True, float_cls="bf-float", glow=False)
+            (
+                render_real_butterfly(436, 78, 31, -8, p, t, opacity=0.92, flip_x=False, float_cls="bf-float-slow")
+                + render_real_butterfly(546, 152, 24, 12, p, t, opacity=0.84, flip_x=True, float_cls="bf-float", glow=False)
+            )
+            if (bf_uri and chuxi)
+            else (
+                render_real_butterfly(426, 66, 44, -8, p, t, opacity=0.94, flip_x=False, float_cls="bf-float-slow")
+                + render_real_butterfly(552, 66, 28, 12, p, t, opacity=0.84, flip_x=True, float_cls="bf-float", glow=False)
+            )
             if bf_uri
             else ""
         )
