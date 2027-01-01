@@ -481,10 +481,12 @@ HTML_TEMPLATE = r'''<!doctype html>
     justify-content: center;
     z-index: 25;
     pointer-events: none;
-    padding: 24px;
+    padding: 0 24px;
   }
   .state-overlay.visible { display: flex; }
   .state-card {
+    max-height: 100%;
+    overflow-y: auto;
     max-width: 380px;
     width: 100%;
     padding: 22px 24px;
@@ -514,29 +516,30 @@ HTML_TEMPLATE = r'''<!doctype html>
     color: var(--muted);
   }
 
-  .chibi-companion {
+  .companions {
     position: fixed;
     right: 18px;
-    bottom: 138px;
-    width: 104px;
+    display: flex;
+    align-items: flex-end;
+    transform-origin: bottom right;
     pointer-events: none;
     z-index: 12;
+    transition: opacity .25s ease;
+  }
+  .companions.hidden { opacity: 0; }
+  .chibi-companion {
+    width: 104px;
     filter: var(--chibi-shadow);
     animation: chibiBob 5.8s ease-in-out infinite;
-    transition: opacity .25s ease, filter .25s ease, bottom .2s ease;
+    transition: filter .25s ease;
   }
   .bf-companion {
-    position: fixed;
-    right: 112px;
-    bottom: 222px;
+    margin: 0 -10px 82px 0;
     width: 44px;
-    pointer-events: none;
-    z-index: 12;
     filter: var(--bf-shadow);
     animation: chibiBob 4.6s ease-in-out 0.9s infinite;
-    transition: opacity .25s ease, filter .25s ease, bottom .2s ease;
+    transition: filter .25s ease;
   }
-  .chibi-companion.hidden, .bf-companion.hidden { opacity: 0; }
   @keyframes chibiBob {
     0%, 100% { transform: translateY(0px); }
     50% { transform: translateY(-8px); }
@@ -561,16 +564,18 @@ HTML_TEMPLATE = r'''<!doctype html>
     .control-deck { padding: 10px 12px; width: 100%; }
     .inspector { min-width: 0; width: 100%; padding: 9px 12px; }
     .ins-count { font-size: 18px; }
-    .chibi-companion { width: 72px; right: 10px; }
-    .bf-companion { width: 30px; right: 74px; }
+    .companions { right: 10px; }
+    .chibi-companion { width: 72px; }
+    .bf-companion { width: 30px; margin: 0 -8px 54px 0; }
   }
   @media (max-width: 420px) {
     .identity { width: 100%; }
     .top-actions { width: 100%; justify-content: flex-start; gap: 5px; padding: 6px 7px; }
     .btn { padding: 4px 7px; font-size: 10.5px; }
     .month-btn { padding: 3px 6px; font-size: 10px; }
-    .chibi-companion { width: 64px; right: 8px; }
-    .bf-companion { width: 26px; right: 66px; }
+    .companions { right: 8px; }
+    .chibi-companion { width: 64px; }
+    .bf-companion { width: 26px; margin-right: -6px; }
   }
 </style>
 </head>
@@ -617,8 +622,10 @@ HTML_TEMPLATE = r'''<!doctype html>
     </div>
   </div>
 
-  <img class="bf-companion" id="bf-img" alt="SP Firefly Butterfly" />
-  <img class="chibi-companion" id="chibi-img" alt="SP Firefly Chibi" />
+  <div class="companions" id="companions">
+    <img class="bf-companion" id="bf-img" alt="SP Firefly Butterfly" />
+    <img class="chibi-companion" id="chibi-img" alt="SP Firefly Chibi" />
+  </div>
 
   <div class="state-overlay visible" id="state-overlay" role="status" aria-live="polite">
     <div class="glass state-card" id="state-card">
@@ -908,6 +915,7 @@ const seasonBtn = document.getElementById("btn-season");
 const seasonChip = document.getElementById("season-chip");
 const themeBtn = document.getElementById("btn-theme");
 const chibiBtn = document.getElementById("btn-chibi");
+const companionsEl = document.getElementById("companions");
 const chibiEl = document.getElementById("chibi-img");
 const bfEl = document.getElementById("bf-img");
 const hudTopEl = document.querySelector(".hud-top");
@@ -915,43 +923,53 @@ const hudBottomEl = document.getElementById("hud-bottom");
 const deckToggleBtn = document.getElementById("btn-deck-toggle");
 const deckSummaryEl = document.getElementById("deck-summary");
 const stateOverlay = document.getElementById("state-overlay");
+const stateCard = document.getElementById("state-card");
 const stateSpinner = document.getElementById("state-spinner");
 const stateTitle = document.getElementById("state-title");
 const stateDesc = document.getElementById("state-desc");
 const retryBtn = document.getElementById("btn-retry");
 
-let deckCollapsed = false;
-let userToggledDeck = false;
+const HUD_GAP = 10;
+const MIN_TERRAIN_HEIGHT = 120;
+let compactExpanded = false;
+let companionHeight = 0;
 
-function syncCompactDeck(force = false) {
+function syncCompactDeck() {
   const compact = window.innerWidth <= 900 || window.innerHeight <= 640;
+  const top = hudTopEl.getBoundingClientRect().bottom + HUD_GAP;
+  const overlayVisible = stateOverlay.classList.contains("visible");
   hudBottomEl.classList.toggle("compact", compact);
-  if (compact && (!userToggledDeck || force)) {
-    deckCollapsed = true;
-  } else if (!compact) {
-    deckCollapsed = false;
-  }
-  hudBottomEl.classList.toggle("collapsed", compact && deckCollapsed);
-  deckToggleBtn.textContent = deckCollapsed ? "展开控制" : "收起控制";
-  deckToggleBtn.setAttribute("aria-expanded", String(!deckCollapsed));
-  positionCompanions();
+
+  // Measure the full deck and natural card height, independent of the last layout.
+  stateOverlay.style.top = top + "px";
+  stateOverlay.style.bottom = "0px";
+  deckToggleBtn.style.display = "";
+  hudBottomEl.classList.remove("collapsed");
+  const required = overlayVisible ? stateCard.getBoundingClientRect().height : MIN_TERRAIN_HEIGHT;
+  const fits = hudBottomEl.getBoundingClientRect().top - HUD_GAP - top >= required;
+  const collapsed = compact && (!compactExpanded || !fits);
+  if (compact && !fits) deckToggleBtn.style.display = "none";
+  hudBottomEl.classList.toggle("collapsed", collapsed);
+  deckToggleBtn.textContent = collapsed ? "展开控制" : "收起控制";
+  deckToggleBtn.setAttribute("aria-expanded", String(!collapsed));
+
+  const bottom = hudBottomEl.getBoundingClientRect().top - HUD_GAP;
+  stateOverlay.style.bottom = (window.innerHeight - bottom) + "px";
+  companionsEl.style.bottom = stateOverlay.style.bottom;
+  companionHeight = companionsEl.offsetHeight;
+  if (overlayVisible) positionCompanions(bottom - stateCard.getBoundingClientRect().bottom);
 }
 
-function positionCompanions() {
-  const bottomRect = hudBottomEl ? hudBottomEl.getBoundingClientRect() : null;
-  const safeBottom = bottomRect && bottomRect.height > 0 ? Math.max(8, window.innerHeight - bottomRect.top + 8) : 138;
-  const isSmall = window.innerWidth <= 900 || window.innerHeight <= 640;
-  chibiEl.style.bottom = safeBottom + "px";
-  bfEl.style.bottom = (safeBottom + (isSmall ? 54 : 82)) + "px";
+function positionCompanions(clearance) {
+  // Keep both sprites together, including the 8px bob, with a 6px gap above.
+  const scale = Math.min(1, (clearance - 6) / (companionHeight + 8));
+  companionsEl.style.visibility = scale < 0.6 ? "hidden" : "";
+  companionsEl.style.transform = scale < 0.6 || scale === 1 ? "" : `scale(${scale})`;
 }
 
 deckToggleBtn.onclick = () => {
-  userToggledDeck = true;
-  deckCollapsed = !deckCollapsed;
-  hudBottomEl.classList.toggle("collapsed", deckCollapsed);
-  deckToggleBtn.textContent = deckCollapsed ? "展开控制" : "收起控制";
-  deckToggleBtn.setAttribute("aria-expanded", String(!deckCollapsed));
-  positionCompanions();
+  compactExpanded = !compactExpanded;
+  syncCompactDeck();
 };
 
 function syncLiveSeasonalWindow() {
@@ -1022,7 +1040,7 @@ function applyTheme() {
     const totalStr = (safeMetrics?.total_contributions || 0).toLocaleString();
     deckSummaryEl.textContent = `${totalStr} total · ${isChuxi ? "除夕红" : "星穹"} · 拖拽旋转`;
   }
-  requestAnimationFrame(positionCompanions);
+  requestAnimationFrame(syncCompactDeck);
 }
 
 function setControlsDisabled(disabled) {
@@ -1185,8 +1203,7 @@ chibiBtn.onclick = (e) => {
   state.showChibi = !state.showChibi;
   e.currentTarget.classList.toggle("active", state.showChibi);
   e.currentTarget.setAttribute("aria-pressed", String(state.showChibi));
-  chibiEl.classList.toggle("hidden", !state.showChibi);
-  bfEl.classList.toggle("hidden", !state.showChibi);
+  companionsEl.classList.toggle("hidden", !state.showChibi);
 };
 document.getElementById("height-slider").oninput = (e) => {
   state.heightScale = parseFloat(e.target.value);
@@ -1510,14 +1527,12 @@ function renderFrame(now) {
 
   const cosY = Math.cos(state.yaw), sinY = Math.sin(state.yaw);
   const cosP = Math.cos(state.pitch), sinP = Math.sin(state.pitch);
-  const topRect = hudTopEl ? hudTopEl.getBoundingClientRect() : null;
-  const botRect = hudBottomEl ? hudBottomEl.getBoundingClientRect() : null;
-  const safeTop = topRect ? topRect.bottom + 10 : 80;
-  const safeBottom = botRect && botRect.height > 0 ? Math.min(vh, botRect.top) - 10 : vh - 110;
-  const availH = Math.max(120, safeBottom - safeTop);
+  const safeTop = hudTopEl.getBoundingClientRect().bottom + HUD_GAP;
+  const safeBottom = hudBottomEl.getBoundingClientRect().top - HUD_GAP;
+  const availH = Math.max(MIN_TERRAIN_HEIGHT, safeBottom - safeTop);
   const baseScale = Math.min((vw - 24) / 56, availH / 16.5) * state.zoom;
   const cx = vw * 0.5;
-  const cy = safeTop + availH * 0.56;
+  const cy = safeTop + availH * 0.5;
 
   const P = (x, y, z) => project(x, y, z, cosY, sinY, cosP, sinP, baseScale, cx, cy);
 
@@ -1611,10 +1626,13 @@ function renderFrame(now) {
   ctx.textAlign = "center";
   ctx.fillStyle = pal.label;
   const labelZ = showPosZ ? sz1 + 1.05 : sz0 - 1.05;
+  let terrainBottom = Math.max(...shPts.map(pt => pt.sy));
   for (const a of monthAnchors) {
     const pt = P(a.wi - (W_COUNT - 1) / 2, -0.2, labelZ);
     ctx.fillText(a.label, pt.sx, pt.sy);
+    terrainBottom = Math.max(terrainBottom, pt.sy + 5);
   }
+  positionCompanions(safeBottom - terrainBottom);
 
   renderedHits = newHits;
   let found = null;
@@ -1689,6 +1707,9 @@ if (forcedState === "error" || !ctx || !safeMetrics) {
   setOverlayState("ready", "", "");
 }
 
+const hudObserver = new ResizeObserver(syncCompactDeck);
+[hudTopEl, hudBottomEl, companionsEl].forEach(el => hudObserver.observe(el));
+syncCompactDeck();
 requestAnimationFrame(renderFrame);
 </script>
 </body>
