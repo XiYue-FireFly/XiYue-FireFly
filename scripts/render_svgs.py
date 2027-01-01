@@ -1780,7 +1780,7 @@ def render_terrain_3d(
     terrain_legend_col = (t["gold_soft"] if theme_name == "dark" else t["crimson"]) if chuxi else t["sakura"]
     terrain_aria = "2.5D Chuxi Firework Contribution Terrain" if chuxi else "2.5D Anime Starlight Contribution Terrain"
 
-    if num_weeks == 0:
+    if not any(day.get("count", 0) > 0 for week in weeks for day in week["days"]):
         terrain_body = (
             f'<rect x="210" y="132" width="420" height="62" rx="13" fill="{t["surface"]}" fill-opacity="0.88" stroke="{t["border"]}" stroke-opacity="{t["border_opacity"]}" stroke-width="1"/>'
             f'<text x="420" y="159" text-anchor="middle" font-family="{FONT_SANS}" font-size="13" font-weight="700" fill="{t["text_primary"]}">暂无贡献记录</text>'

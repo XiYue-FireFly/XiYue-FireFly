@@ -14,7 +14,7 @@ HTML_TEMPLATE = r'''<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>__TITLE__ · Interactive 3D Firefly Terrain</title>
 <style>
   :root {
@@ -141,6 +141,7 @@ HTML_TEMPLATE = r'''<!doctype html>
     cursor: grab;
     touch-action: none;
   }
+  #scene:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -4px; }
   #scene.dragging { cursor: grabbing; }
   #scene.pointing { cursor: pointer; }
 
@@ -337,6 +338,25 @@ HTML_TEMPLATE = r'''<!doctype html>
     padding: 8px 12px;
     width: 100%;
   }
+  .hud-bottom.scrollable {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: 44px;
+    padding: 0 10px 8px;
+    background: var(--surface-strong);
+    border-radius: 16px;
+    pointer-events: auto;
+  }
+  .scrollable .control-deck { display: contents; }
+  .scrollable .deck-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 6px 0;
+    background: var(--bg-1);
+  }
+  .scrollable .inspector { margin-top: 8px; }
   .row {
     display: flex;
     flex-wrap: wrap;
@@ -568,6 +588,18 @@ HTML_TEMPLATE = r'''<!doctype html>
     .chibi-companion { width: 72px; }
     .bf-companion { width: 30px; margin: 0 -8px 54px 0; }
   }
+  @media (min-width: 520px) {
+    .scrollable .inspector {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 0 12px;
+      padding: 3px 10px;
+    }
+    .scrollable .ins-head { grid-row: 1 / 3; flex-direction: column; gap: 2px; }
+    .scrollable .ins-meta { grid-column: 2 / 4; }
+    .scrollable .ins-count { font-size: 14px; }
+  }
   @media (max-width: 420px) {
     .identity { width: 100%; }
     .top-actions { width: 100%; justify-content: flex-start; gap: 5px; padding: 6px 7px; }
@@ -580,7 +612,8 @@ HTML_TEMPLATE = r'''<!doctype html>
 </style>
 </head>
 <body>
-  <canvas id="scene"></canvas>
+  <canvas id="scene" role="slider" aria-label="每日贡献地形" aria-describedby="scene-help"></canvas>
+  <span id="scene-help" hidden>方向键选择日期，Home 和 End 跳到首尾，回车锁定当周，Esc 取消锁定。</span>
 
   <div class="hud-top">
     <div class="glass identity">
@@ -658,7 +691,7 @@ HTML_TEMPLATE = r'''<!doctype html>
         <div class="row" id="month-bar">
           <span class="row-label">Month</span>
         </div>
-        <div class="hint-bar">🖱️ 左键拖拽 360° 旋转 · 滚轮缩放 · 悬停查看每日提交 · 点击柱体锁定整周 · [Space] 巡航 · [R] 复位</div>
+        <div class="hint-bar">🖱️ 左键拖拽 360° 旋转 · 滚轮缩放 · 悬停查看每日提交 · 轻触柱体锁周 · 方向键选日，回车锁周 · [Space] 巡航 · [R] 复位</div>
       </div>
     </div>
 
@@ -801,29 +834,26 @@ const PALETTES = {
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+let reducedMotion = motionPreference.matches;
 
 const params = new URLSearchParams(window.location.search);
 const forcedState = (params.get("state") || "").toLowerCase();
 
-function getMonthDayInTimezone(tzName, dateOverride) {
-  if (dateOverride) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateOverride.trim());
-    if (m) return { month: parseInt(m[2], 10), day: parseInt(m[3], 10) };
+function previewMonthDay(raw) {
+  // Local dates and naive timestamps denote Beijing time. URLSearchParams
+  // decodes a literal + in an offset as a space.
+  const value = raw.trim().replace(/(\d) (\d{2}:?\d{2})$/, "$1+$2");
+  if (/T| /.test(value) && /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)) {
+    const instant = Date.parse(value.replace(" ", "T"));
+    if (Number.isFinite(instant)) {
+      const beijing = new Date(instant + 8 * 3600_000);
+      return { month: beijing.getUTCMonth() + 1, day: beijing.getUTCDate() };
+    }
+    return null;
   }
-  try {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: tzName || "Asia/Shanghai",
-      month: "numeric",
-      day: "numeric",
-    }).formatToParts(new Date());
-    const month = parseInt(parts.find(p => p.type === "month")?.value || "1", 10);
-    const day = parseInt(parts.find(p => p.type === "day")?.value || "1", 10);
-    return { month, day };
-  } catch (_) {
-    const now = new Date(Date.now() + 8 * 3600 * 1000);
-    return { month: now.getUTCMonth() + 1, day: now.getUTCDate() };
-  }
+  const match = /^(?:\d{4})-(\d{2})-(\d{2})/.exec(value);
+  return match && { month: Number(match[1]), day: Number(match[2]) };
 }
 
 function chuxiWindowUtcForYear(year, entry) {
@@ -844,7 +874,7 @@ function nextSeasonalBoundaryMs(entry, nowMs) {
 
 function isInSeasonalWindow(entry, dateOverride, nowMs = Date.now()) {
   if (dateOverride) {
-    const { month, day } = getMonthDayInTimezone(entry.timezone || "Asia/Shanghai", dateOverride);
+    const { month, day } = dateOverride;
     const cur = month * 100 + day;
     const start = entry.start_month * 100 + entry.start_day;
     const end = entry.end_month * 100 + entry.end_day;
@@ -868,16 +898,21 @@ function resolveSeasonalConfig(nowMs = Date.now()) {
   };
 
   const urlTheme = (params.get("theme") || "").toLowerCase();
-  const urlDate = params.get("date") || BUILD_SEASONAL.date_override || null;
+  const urlDate = previewMonthDay(params.get("date") || "");
 
   if (urlTheme === "chuxi") return { active: true, available: true, liveClock: false, entry: chuxiEntry };
   if (urlTheme === "starlight" || urlTheme === "default") return { active: false, available: false, liveClock: false, entry: chuxiEntry };
 
   if (BUILD_SEASONAL.theme_override === "chuxi") return { active: true, available: true, liveClock: false, entry: chuxiEntry };
-  if (BUILD_SEASONAL.theme_override === "default" || BUILD_SEASONAL.theme_override === "starlight") {
+  if (["default", "starlight", "none", "off"].includes(BUILD_SEASONAL.theme_override)) {
     return { active: false, available: false, liveClock: false, entry: chuxiEntry };
   }
 
+  // Python has already resolved the build override for the SVGs.
+  if (!urlDate && BUILD_SEASONAL.date_override) {
+    const active = BUILD_SEASONAL.active_id === "chuxi";
+    return { active, available: active, liveClock: false, entry: chuxiEntry };
+  }
   const inWindow = isInSeasonalWindow(chuxiEntry, urlDate, nowMs);
   return { active: inWindow, available: inWindow, liveClock: !urlDate, entry: chuxiEntry };
 }
@@ -934,10 +969,19 @@ const HUD_GAP = 10;
 const MIN_TERRAIN_HEIGHT = 120;
 let compactExpanded = false;
 let companionHeight = 0;
+let safeTop = 0, safeBottom = 0;
+let framePending = false;
+
+function requestRender() {
+  if (framePending || !ctx) return;
+  framePending = true;
+  requestAnimationFrame(renderFrame);
+}
 
 function syncCompactDeck() {
   const compact = window.innerWidth <= 900 || window.innerHeight <= 640;
   const top = hudTopEl.getBoundingClientRect().bottom + HUD_GAP;
+  const scrollTop = hudBottomEl.scrollTop;
   const overlayVisible = stateOverlay.classList.contains("visible");
   hudBottomEl.classList.toggle("compact", compact);
 
@@ -945,11 +989,18 @@ function syncCompactDeck() {
   stateOverlay.style.top = top + "px";
   stateOverlay.style.bottom = "0px";
   deckToggleBtn.style.display = "";
-  hudBottomEl.classList.remove("collapsed");
+  hudBottomEl.classList.remove("collapsed", "scrollable");
+  hudBottomEl.style.maxHeight = "";
   const required = overlayVisible ? stateCard.getBoundingClientRect().height : MIN_TERRAIN_HEIGHT;
   const fits = hudBottomEl.getBoundingClientRect().top - HUD_GAP - top >= required;
-  const collapsed = compact && (!compactExpanded || !fits);
-  if (compact && !fits) deckToggleBtn.style.display = "none";
+  const blocked = overlayVisible && !fits;
+  const collapsed = compact && (!compactExpanded || blocked);
+  if (compact && blocked) deckToggleBtn.style.display = "none";
+  if (compact && !collapsed && !fits) {
+    hudBottomEl.classList.add("scrollable");
+    hudBottomEl.style.maxHeight = Math.max(96, window.innerHeight - top - MIN_TERRAIN_HEIGHT - 2 * HUD_GAP) + "px";
+    hudBottomEl.scrollTop = scrollTop;
+  }
   hudBottomEl.classList.toggle("collapsed", collapsed);
   deckToggleBtn.textContent = collapsed ? "展开控制" : "收起控制";
   deckToggleBtn.setAttribute("aria-expanded", String(!collapsed));
@@ -958,6 +1009,9 @@ function syncCompactDeck() {
   stateOverlay.style.bottom = (window.innerHeight - bottom) + "px";
   companionsEl.style.bottom = stateOverlay.style.bottom;
   companionHeight = companionsEl.offsetHeight;
+  safeTop = top;
+  safeBottom = bottom;
+  requestRender();
   if (overlayVisible) positionCompanions(bottom - stateCard.getBoundingClientRect().bottom);
 }
 
@@ -1167,6 +1221,8 @@ function addMonthBtn(key, label) {
   b.setAttribute("aria-pressed", String(key === "ALL"));
   b.onclick = () => {
     selectedMonth = key;
+    keyboardCell = null;
+    hoveredCell = null;
     document.querySelectorAll("#month-bar .month-btn").forEach(el => {
       const isActive = el.dataset.mkey === key;
       el.classList.toggle("active", isActive);
@@ -1181,6 +1237,7 @@ monthAnchors.forEach(a => addMonthBtn(a.key, a.label));
 
 let hoveredCell = null;
 let lockedCell = null;
+let keyboardCell = null;
 let renderedHits = [];
 
 seasonBtn.onclick = () => {
@@ -1200,6 +1257,7 @@ chibiBtn.onclick = (e) => {
 };
 document.getElementById("height-slider").oninput = (e) => {
   state.heightScale = parseFloat(e.target.value);
+  requestRender();
 };
 document.querySelectorAll("[data-cam]").forEach(btn => {
   btn.onclick = () => {
@@ -1208,6 +1266,7 @@ document.querySelectorAll("[data-cam]").forEach(btn => {
       b.classList.toggle("active", active);
       b.setAttribute("aria-pressed", String(active));
     });
+    requestRender();
     const mode = btn.dataset.cam;
     if (mode === "iso") { state.targetYaw = 0.34; state.targetPitch = 0.54; state.targetZoom = 1.04; }
     if (mode === "top") { state.targetYaw = 0.04; state.targetPitch = 1.30; state.targetZoom = 0.98; }
@@ -1215,18 +1274,24 @@ document.querySelectorAll("[data-cam]").forEach(btn => {
   };
 });
 const orbitBtn = document.getElementById("btn-orbit");
-orbitBtn.onclick = () => {
-  state.autoOrbit = !state.autoOrbit;
+function setOrbit(enabled) {
+  state.autoOrbit = enabled && !reducedMotion && state.uiState === "ready";
+  orbitBtn.disabled = reducedMotion || state.uiState !== "ready";
   orbitBtn.classList.toggle("active", state.autoOrbit);
   orbitBtn.setAttribute("aria-pressed", String(state.autoOrbit));
-};
+}
+orbitBtn.onclick = () => setOrbit(!state.autoOrbit);
+motionPreference.addEventListener("change", event => {
+  reducedMotion = event.matches;
+  if (state.autoOrbit) state.targetYaw = state.yaw;
+  setOrbit(false);
+  requestRender();
+});
 document.getElementById("btn-reset").onclick = () => {
   state.targetYaw = 0.34; state.targetPitch = 0.54; state.targetZoom = 1.04;
   state.heightScale = 1.12;
   document.getElementById("height-slider").value = "1.12";
-  state.autoOrbit = false;
-  orbitBtn.classList.remove("active");
-  orbitBtn.setAttribute("aria-pressed", "false");
+  setOrbit(false);
   lockedCell = null;
   renderDetails();
 };
@@ -1247,6 +1312,7 @@ function updateInspector(dateStr, countStr, metaStr, kicker = "DAY INSPECTOR") {
 }
 
 function renderDetails() {
+  requestRender();
   // The inspector follows the lock, while the tooltip follows the pointer.
   const cell = lockedCell || hoveredCell;
   const { tiers } = getActivePalette();
@@ -1276,6 +1342,7 @@ function renderDetails() {
     );
   }
 
+  syncDayValue();
   if (!hoveredCell) return;
   const [label, bg, fg] = tiers[hoveredCell.level] || tiers.NONE;
   document.getElementById("tt-date").textContent = `${hoveredCell.date} · ${hoveredCell.weekday}`;
@@ -1322,21 +1389,79 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
+function hitCell(x, y) {
+  // Reverse painter order: the last painted face is the one under the pointer.
+  for (let i = renderedHits.length - 1; i >= 0; i--) {
+    const hit = renderedHits[i];
+    if (hit.faces.some(poly => pointInPoly(x, y, poly))) return hit.c;
+  }
+  return null;
+}
+
+function selectableDays() {
+  return selectedMonth === "ALL" ? cells : cells.filter(c => c.monthKey === selectedMonth);
+}
+
+function syncDayValue() {
+  if (state.uiState !== "ready") return;
+  const days = selectableDays();
+  const index = Math.max(0, days.indexOf(keyboardCell || hoveredCell || lockedCell));
+  const day = days[index];
+  if (!day) return;
+  canvas.setAttribute("aria-valuemin", "1");
+  canvas.setAttribute("aria-valuemax", String(days.length));
+  canvas.setAttribute("aria-valuenow", String(index + 1));
+  canvas.setAttribute("aria-valuetext", `${day.date}，${day.count} 次贡献，周累计 ${day.weekTotal}${lockedCell === day ? "，已锁定" : ""}`);
+}
+
+function lockWeek(cell) {
+  lockedCell = cell;
+  renderDetails();
+  if (cell && hudBottomEl.classList.contains("scrollable")) {
+    hudBottomEl.scrollTop = hudBottomEl.scrollHeight;
+  }
+}
+
+function selectDay(key) {
+  const days = selectableDays();
+  if (!days.length) return;
+  let index = Math.max(0, days.indexOf(keyboardCell || lockedCell || hoveredCell));
+  if (key === "Home") index = 0;
+  if (key === "End") index = days.length - 1;
+  if (key === "ArrowLeft" || key === "ArrowDown") index--;
+  if (key === "ArrowRight" || key === "ArrowUp") index++;
+  keyboardCell = days[Math.max(0, Math.min(index, days.length - 1))];
+  hoveredCell = keyboardCell;
+  setOrbit(false);
+  if (key === "Enter") lockWeek(keyboardCell);
+  else renderDetails();
+}
+
+canvas.addEventListener("focus", () => {
+  if (state.uiState === "ready" && canvas.matches(":focus-visible")) selectDay("");
+});
+canvas.addEventListener("blur", () => {
+  keyboardCell = null;
+  requestRender();
+});
+
 // Pointer controls
 canvas.addEventListener("pointerdown", (e) => {
   if (state.uiState !== "ready") return;
+  keyboardCell = null;
   state.dragging = true;
+  requestRender();
   state.lastX = e.clientX;
   state.lastY = e.clientY;
   state.dragDist = 0;
-  state.autoOrbit = false;
-  orbitBtn.classList.remove("active");
-  orbitBtn.setAttribute("aria-pressed", "false");
+  setOrbit(false);
   canvas.classList.add("dragging");
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener("pointermove", (e) => {
   if (state.uiState !== "ready") return;
+  keyboardCell = null;
+  requestRender();
   state.mouseX = e.clientX;
   state.mouseY = e.clientY;
   if (state.dragging) {
@@ -1349,31 +1474,54 @@ canvas.addEventListener("pointermove", (e) => {
     state.targetPitch = Math.max(0.24, Math.min(1.42, state.targetPitch + dy * 0.0055));
   }
 });
-canvas.addEventListener("pointerup", () => {
-  if (state.uiState !== "ready") return;
-  if (state.dragging && state.dragDist < 6) {
-    lockedCell = hoveredCell;
-    renderDetails();
-  }
+function endDrag() {
   state.dragging = false;
   canvas.classList.remove("dragging");
+  requestRender();
+}
+canvas.addEventListener("pointercancel", endDrag);
+canvas.addEventListener("pointerup", (e) => {
+  if (!state.dragging) return;
+  state.dragDist += Math.hypot(e.clientX - state.lastX, e.clientY - state.lastY);
+  if (state.dragDist < 6) {
+    lockWeek(hitCell(e.clientX, e.clientY));
+    if (e.pointerType !== "touch") {
+      state.mouseX = e.clientX;
+      state.mouseY = e.clientY;
+    }
+  }
+  endDrag();
 });
 canvas.addEventListener("pointerleave", () => {
+  requestRender();
   state.mouseX = -999;
   state.mouseY = -999;
 });
 canvas.addEventListener("wheel", (e) => {
   if (state.uiState !== "ready") return;
   e.preventDefault();
+  requestRender();
   const delta = e.deltaY > 0 ? -0.09 : 0.09;
   state.targetZoom = Math.max(0.62, Math.min(2.25, state.targetZoom + delta));
 }, { passive: false });
 
 window.addEventListener("keydown", (e) => {
-  if (e.code === "Space" && state.uiState === "ready") { e.preventDefault(); orbitBtn.click(); }
-  if ((e.key === "r" || e.key === "R") && state.uiState === "ready") document.getElementById("btn-reset").click();
-  if (e.key === "t" || e.key === "T") themeBtn.click();
-  if ((e.key === "f" || e.key === "F") && state.seasonalAvailable) seasonBtn.click();
+  if (e.defaultPrevented || e.isComposing || e.keyCode === 229 ||
+      e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+  if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+  if (e.target === canvas && state.uiState === "ready" &&
+      ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "Enter"].includes(e.key)) {
+    e.preventDefault();
+    selectDay(e.key);
+    return;
+  }
+  if (e.code === "Space" && (e.target === document.body || e.target === canvas) && !orbitBtn.disabled) {
+    e.preventDefault();
+    orbitBtn.click();
+  }
+  if (e.key === "r" && state.uiState === "ready") document.getElementById("btn-reset").click();
+  if (e.key === "t") themeBtn.click();
+  if (e.key === "f" && state.seasonalAvailable) seasonBtn.click();
   if (e.key === "Escape" && lockedCell) unlockBtn.click();
 });
 
@@ -1414,7 +1562,7 @@ function drawChuxiFireworks(t, pal) {
   const cols = pal.fireworks || pal.motes;
   const rays = 12;
   for (const fw of fireworks) {
-    const phase = REDUCED_MOTION ? 0.55 : ((t + fw.offset) % fw.period) / fw.period;
+    const phase = reducedMotion ? 0.55 : ((t + fw.offset) % fw.period) / fw.period;
     const expand = Math.sin(Math.min(1, phase * 1.4) * Math.PI * 0.5);
     const fade = phase < 0.7 ? 1 : Math.max(0, 1 - (phase - 0.7) / 0.3);
     const alpha = (state.theme === "dark" ? 0.42 : 0.28) * fade;
@@ -1460,8 +1608,8 @@ function drawChuxiFireworks(t, pal) {
 const tooltip = document.getElementById("tooltip");
 
 function renderFrame(now) {
-  requestAnimationFrame(renderFrame);
-  if (!ctx) return;
+  framePending = false;
+  if (!reducedMotion) requestRender();
 
   if (seasonalInfo.liveClock && now - lastSeasonalCheckMs >= 500) {
     lastSeasonalCheckMs = now;
@@ -1469,15 +1617,16 @@ function renderFrame(now) {
     if (inWindow !== state.seasonalAvailable) syncLiveSeasonalWindow();
   }
 
-  const t = now * 0.001;
+  const t = reducedMotion ? 0 : now * 0.001;
   const pal = getActivePalette();
 
-  if (state.autoOrbit && !state.dragging && !REDUCED_MOTION) {
+  if (state.autoOrbit && !state.dragging && !reducedMotion) {
     state.targetYaw += 0.0038;
   }
-  state.yaw += (state.targetYaw - state.yaw) * 0.11;
-  state.pitch += (state.targetPitch - state.pitch) * 0.11;
-  state.zoom += (state.targetZoom - state.zoom) * 0.12;
+  const turn = reducedMotion ? 1 : 0.11;
+  state.yaw += (state.targetYaw - state.yaw) * turn;
+  state.pitch += (state.targetPitch - state.pitch) * turn;
+  state.zoom += (state.targetZoom - state.zoom) * (reducedMotion ? 1 : 0.12);
 
   ctx.clearRect(0, 0, vw, vh);
 
@@ -1501,11 +1650,11 @@ function renderFrame(now) {
 
   // Twinkling sparkles / Chuxi golden embers
   for (const m of motes) {
-    if (!REDUCED_MOTION) {
+    if (!reducedMotion) {
       m.x = (m.x + m.vx + 1) % 1;
       m.y = (m.y + m.vy + 1) % 1;
     }
-    const pulse = REDUCED_MOTION ? 0.72 : (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.9 + m.phase)));
+    const pulse = reducedMotion ? 0.72 : (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.9 + m.phase)));
     const mx = m.x * vw, my = m.y * vh;
     ctx.globalAlpha = pulse * (state.theme === "dark" ? 0.38 : 0.26);
     ctx.fillStyle = pal.motes[m.ci];
@@ -1539,8 +1688,6 @@ function renderFrame(now) {
 
   const cosY = Math.cos(state.yaw), sinY = Math.sin(state.yaw);
   const cosP = Math.cos(state.pitch), sinP = Math.sin(state.pitch);
-  const safeTop = hudTopEl.getBoundingClientRect().bottom + HUD_GAP;
-  const safeBottom = hudBottomEl.getBoundingClientRect().top - HUD_GAP;
   const availH = Math.max(MIN_TERRAIN_HEIGHT, safeBottom - safeTop);
   const baseScale = Math.min((vw - 24) / 56, availH / 16.5) * state.zoom;
   const cx = vw * 0.5;
@@ -1587,7 +1734,7 @@ function renderFrame(now) {
     const monthDim = selectedMonth !== "ALL" && c.monthKey !== selectedMonth;
 
     const targetLift = isHovered ? 0.34 : (isLocked ? 0.24 : 0);
-    c.lift += (targetLift - c.lift) * 0.22;
+    c.lift = reducedMotion ? 0 : c.lift + (targetLift - c.lift) * 0.22;
 
     const h = (c.count > 0 ? c.baseH * state.heightScale : c.baseH) + c.lift;
     const x0 = c.cx - half, x1 = c.cx + half;
@@ -1613,7 +1760,7 @@ function renderFrame(now) {
     if (c.level === "FOURTH_QUARTILE" && !monthDim) {
       const midX = (t0.sx + t2.sx) * 0.5;
       const midY = (t0.sy + t2.sy) * 0.5;
-      const r = (4 + (REDUCED_MOTION ? 0.8 : 2 * Math.sin(t * 2.6 + c.wi))) * state.zoom;
+      const r = (4 + (reducedMotion ? 0.8 : 2 * Math.sin(t * 2.6 + c.wi))) * state.zoom;
       ctx.save();
       ctx.globalAlpha = 0.52;
       ctx.fillStyle = pal.flareGlow;
@@ -1647,19 +1794,8 @@ function renderFrame(now) {
   positionCompanions(safeBottom - terrainBottom);
 
   renderedHits = newHits;
-  let found = null;
-  if (!state.dragging && state.mouseX > -500) {
-    for (let i = renderedHits.length - 1; i >= 0; i--) {
-      const h = renderedHits[i];
-      for (const poly of h.faces) {
-        if (pointInPoly(state.mouseX, state.mouseY, poly)) {
-          found = h.c;
-          break;
-        }
-      }
-      if (found) break;
-    }
-  }
+  const found = keyboardCell || (!state.dragging && state.mouseX >= 0
+    ? hitCell(state.mouseX, state.mouseY) : null);
 
   if (found !== hoveredCell) {
     hoveredCell = found;
@@ -1668,8 +1804,11 @@ function renderFrame(now) {
   }
 
   if (hoveredCell && !state.dragging) {
-    const tx = Math.min(vw - 210, Math.max(12, state.mouseX + 16));
-    const ty = Math.min(vh - 105, Math.max(12, state.mouseY - 78));
+    const anchor = keyboardCell && P(keyboardCell.cx, keyboardCell.baseH * state.heightScale, keyboardCell.cz);
+    const x = anchor?.sx ?? state.mouseX;
+    const y = anchor?.sy ?? state.mouseY;
+    const tx = Math.min(vw - 240, Math.max(12, x + 16));
+    const ty = Math.min(vh - 105, Math.max(12, anchor && y - 78 < safeTop ? y + 12 : y - 78));
     tooltip.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
     tooltip.classList.add("show");
   } else {
@@ -1681,10 +1820,16 @@ function renderFrame(now) {
 if (forcedState === "error" || !ctx || !safeMetrics) {
   state.uiState = "error";
 } else if (forcedState !== "loading") {
-  state.uiState = cells.length ? "ready" : "empty";
+  state.uiState = cells.some(c => c.count > 0) ? "ready" : "empty";
 }
 setControlsDisabled(state.uiState !== "ready");
+setOrbit(false);
 unlockBtn.hidden = state.uiState !== "ready";
+canvas.tabIndex = state.uiState === "ready" ? 0 : -1;
+if (state.uiState !== "ready") {
+  canvas.setAttribute("role", "img");
+  canvas.removeAttribute("aria-describedby");
+}
 applyTheme();
 if (seasonalInfo.liveClock) {
   document.addEventListener("visibilitychange", syncLiveSeasonalWindow);
@@ -1694,7 +1839,7 @@ if (seasonalInfo.liveClock) {
 
 const hudObserver = new ResizeObserver(syncCompactDeck);
 [hudTopEl, hudBottomEl, companionsEl].forEach(el => hudObserver.observe(el));
-requestAnimationFrame(renderFrame);
+requestRender();
 </script>
 </body>
 </html>

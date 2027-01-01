@@ -198,6 +198,19 @@ class SeasonalThemeTests(unittest.TestCase):
             terrain = (Path(tmp) / "terrain-3d-dark.svg").read_text(encoding="utf-8")
             self.assertIn("暂无贡献记录", terrain)
 
+    def test_zero_calendar_preserves_dates_but_shows_empty_terrain(self) -> None:
+        metrics = make_sample_metrics()
+        metrics.update(total_contributions=0, active_days=0, peak_day={"date": "", "count": 0})
+        for day in metrics["weeks"][0]["days"]:
+            day.update(count=0, level="NONE")
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            render_all(metrics, self.config, folder)
+            self.assertIn("暂无贡献记录", (folder / "terrain-3d-light.svg").read_text(encoding="utf-8"))
+            render_interactive_page(metrics, self.config, folder)
+            exported = json.loads((folder / "metrics.json").read_text(encoding="utf-8"))
+            self.assertEqual(exported["weeks"], metrics["weeks"])
+
     def test_render_interactive_page_has_chuxi_and_states(self) -> None:
         metrics = make_sample_metrics()
         chuxi = resolve_seasonal_theme(self.config, date_override="2027-02-05")
