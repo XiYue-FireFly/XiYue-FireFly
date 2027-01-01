@@ -665,7 +665,7 @@ HTML_TEMPLATE = r'''<!doctype html>
     <div class="glass inspector" id="inspector">
       <div class="ins-head">
         <span class="ins-kicker" id="ins-kicker">DAY INSPECTOR</span>
-        <button class="month-btn" id="btn-unlock" style="display:none">取消锁定</button>
+        <button class="month-btn" id="btn-unlock" hidden>取消锁定</button>
       </div>
       <div class="ins-date" id="ins-date">悬停或点击任意晶柱查看详情</div>
       <div class="ins-count" id="ins-count">—</div>
@@ -921,6 +921,7 @@ const bfEl = document.getElementById("bf-img");
 const hudTopEl = document.querySelector(".hud-top");
 const hudBottomEl = document.getElementById("hud-bottom");
 const deckToggleBtn = document.getElementById("btn-deck-toggle");
+const unlockBtn = document.getElementById("btn-unlock");
 const deckSummaryEl = document.getElementById("deck-summary");
 const stateOverlay = document.getElementById("state-overlay");
 const stateCard = document.getElementById("state-card");
@@ -1040,7 +1041,9 @@ function applyTheme() {
     const totalStr = (safeMetrics?.total_contributions || 0).toLocaleString();
     deckSummaryEl.textContent = `${totalStr} total · ${isChuxi ? "除夕红" : "星穹"} · 拖拽旋转`;
   }
-  requestAnimationFrame(syncCompactDeck);
+  renderOverlay(isChuxi);
+  renderDetails();
+  syncCompactDeck();
 }
 
 function setControlsDisabled(disabled) {
@@ -1049,19 +1052,23 @@ function setControlsDisabled(disabled) {
   });
 }
 
-function setOverlayState(kind, title, desc, showRetry = false) {
-  state.uiState = kind;
-  if (kind === "ready") {
-    stateOverlay.classList.remove("visible");
-    setControlsDisabled(false);
-    return;
-  }
-  stateOverlay.classList.add("visible");
+function renderOverlay(isChuxi) {
+  const kind = state.uiState;
+  stateOverlay.classList.toggle("visible", kind !== "ready");
+  if (kind === "ready") return;
+
   stateSpinner.style.display = kind === "loading" ? "block" : "none";
-  stateTitle.textContent = title;
-  stateDesc.textContent = desc;
-  retryBtn.style.display = showRetry ? "inline-flex" : "none";
-  setControlsDisabled(true);
+  retryBtn.style.display = kind === "error" ? "inline-flex" : "none";
+  if (kind === "loading") {
+    stateTitle.textContent = isChuxi ? "正在点亮除夕烟花地形…" : "正在点亮 3D 贡献地形…";
+    stateDesc.textContent = "正在同步年度提交记录与星海坐标…";
+  } else if (kind === "empty") {
+    stateTitle.textContent = isChuxi ? "除夕辞旧岁 · 暂无贡献记录" : "暂无年度贡献记录";
+    stateDesc.textContent = "当前统计窗口内尚无提交柱体，完成新的 GitHub 提交后将自动呈现 3D 地形。";
+  } else if (kind === "error") {
+    stateTitle.textContent = "无法渲染 3D 贡献地形";
+    stateDesc.textContent = "当前浏览器未启用 Canvas 2D 上下文或数据加载异常，请重试或刷新页面。";
+  }
 }
 
 retryBtn.onclick = () => {
@@ -1096,13 +1103,6 @@ if (BF_SRC) {
   bfEl.src = BF_SRC;
 } else {
   bfEl.style.display = "none";
-}
-
-applyTheme();
-if (seasonalInfo.liveClock) {
-  document.addEventListener("visibilitychange", syncLiveSeasonalWindow);
-  window.addEventListener("focus", syncLiveSeasonalWindow);
-  syncLiveSeasonalWindow();
 }
 
 // Flatten 53x7 cells
@@ -1172,14 +1172,7 @@ function addMonthBtn(key, label) {
       el.classList.toggle("active", isActive);
       el.setAttribute("aria-pressed", String(isActive));
     });
-    if (key !== "ALL") {
-      const st = monthStats.get(key);
-      if (st) {
-        updateInspector(st.label + " 月度聚焦", st.total.toLocaleString() + " contributions", `${st.active} 活跃日 · 单日峰值 ${st.peak} (${st.peakDate || "—"})`, "MONTH FOCUS");
-      }
-    } else if (!lockedCell) {
-      resetInspector();
-    }
+    renderDetails();
   };
   monthBar.appendChild(b);
 }
@@ -1235,13 +1228,11 @@ document.getElementById("btn-reset").onclick = () => {
   orbitBtn.classList.remove("active");
   orbitBtn.setAttribute("aria-pressed", "false");
   lockedCell = null;
-  document.getElementById("btn-unlock").style.display = "none";
-  resetInspector();
+  renderDetails();
 };
-document.getElementById("btn-unlock").onclick = () => {
+unlockBtn.onclick = () => {
   lockedCell = null;
-  document.getElementById("btn-unlock").style.display = "none";
-  resetInspector();
+  renderDetails();
 };
 
 function getActivePalette() {
@@ -1254,13 +1245,47 @@ function updateInspector(dateStr, countStr, metaStr, kicker = "DAY INSPECTOR") {
   document.getElementById("ins-count").textContent = countStr;
   document.getElementById("ins-meta").textContent = metaStr;
 }
-function resetInspector() {
-  document.getElementById("ins-kicker").textContent = "DAY INSPECTOR";
-  document.getElementById("ins-date").textContent = "悬停或点击任意晶柱查看详情";
-  document.getElementById("ins-count").textContent = (safeMetrics?.total_contributions || 0).toLocaleString() + " total";
-  document.getElementById("ins-meta").textContent = "同步时间：" + (safeMetrics?.generated_at || "—");
+
+function renderDetails() {
+  // The inspector follows the lock, while the tooltip follows the pointer.
+  const cell = lockedCell || hoveredCell;
+  const { tiers } = getActivePalette();
+  const month = monthStats.get(selectedMonth);
+  // Keep the deck height stable so locking a week doesn't move the hit target.
+  unlockBtn.style.visibility = lockedCell ? "visible" : "hidden";
+  if (cell) {
+    const [tier] = tiers[cell.level] || tiers.NONE;
+    updateInspector(
+      `${cell.date} · ${cell.weekday}`,
+      `${cell.count} contributions`,
+      `当周累计 ${cell.weekTotal} · 等级 ${tier}`,
+      lockedCell ? "LOCKED WEEK" : "DAY INSPECTOR"
+    );
+  } else if (month) {
+    updateInspector(
+      month.label + " 月度聚焦",
+      month.total.toLocaleString() + " contributions",
+      `${month.active} 活跃日 · 单日峰值 ${month.peak} (${month.peakDate || "—"})`,
+      "MONTH FOCUS"
+    );
+  } else {
+    updateInspector(
+      "悬停或点击任意晶柱查看详情",
+      (safeMetrics?.total_contributions || 0).toLocaleString() + " total",
+      "同步时间：" + (safeMetrics?.generated_at || "—")
+    );
+  }
+
+  if (!hoveredCell) return;
+  const [label, bg, fg] = tiers[hoveredCell.level] || tiers.NONE;
+  document.getElementById("tt-date").textContent = `${hoveredCell.date} · ${hoveredCell.weekday}`;
+  document.getElementById("tt-num").textContent = `${hoveredCell.count} commits`;
+  const tierEl = document.getElementById("tt-tier");
+  tierEl.textContent = label;
+  tierEl.style.background = bg;
+  tierEl.style.color = fg;
+  document.getElementById("tt-sub").textContent = `当周累计：${hoveredCell.weekTotal} contributions`;
 }
-resetInspector();
 
 // Ambient floating Firefly motes / Chuxi embers
 const motes = Array.from({ length: 42 }, (_, i) => ({
@@ -1327,21 +1352,8 @@ canvas.addEventListener("pointermove", (e) => {
 canvas.addEventListener("pointerup", () => {
   if (state.uiState !== "ready") return;
   if (state.dragging && state.dragDist < 6) {
-    if (hoveredCell) {
-      lockedCell = hoveredCell;
-      document.getElementById("btn-unlock").style.display = "inline-block";
-      const tier = getActivePalette().tiers[lockedCell.level]?.[0] || lockedCell.level;
-      updateInspector(
-        `${lockedCell.date} · ${lockedCell.weekday}`,
-        `${lockedCell.count} contributions`,
-        `当周累计 ${lockedCell.weekTotal} · 等级 ${tier}`,
-        "LOCKED WEEK"
-      );
-    } else if (lockedCell) {
-      lockedCell = null;
-      document.getElementById("btn-unlock").style.display = "none";
-      resetInspector();
-    }
+    lockedCell = hoveredCell;
+    renderDetails();
   }
   state.dragging = false;
   canvas.classList.remove("dragging");
@@ -1362,7 +1374,7 @@ window.addEventListener("keydown", (e) => {
   if ((e.key === "r" || e.key === "R") && state.uiState === "ready") document.getElementById("btn-reset").click();
   if (e.key === "t" || e.key === "T") themeBtn.click();
   if ((e.key === "f" || e.key === "F") && state.seasonalAvailable) seasonBtn.click();
-  if (e.key === "Escape" && lockedCell) document.getElementById("btn-unlock").click();
+  if (e.key === "Escape" && lockedCell) unlockBtn.click();
 });
 
 function project(x, y, z, cosY, sinY, cosP, sinP, scale, cx, cy) {
@@ -1652,28 +1664,10 @@ function renderFrame(now) {
   if (found !== hoveredCell) {
     hoveredCell = found;
     canvas.classList.toggle("pointing", !!hoveredCell);
-    if (hoveredCell && !lockedCell) {
-      const tier = pal.tiers[hoveredCell.level]?.[0] || hoveredCell.level;
-      updateInspector(
-        `${hoveredCell.date} · ${hoveredCell.weekday}`,
-        `${hoveredCell.count} contributions`,
-        `当周累计 ${hoveredCell.weekTotal} · 等级 ${tier}`
-      );
-    } else if (!hoveredCell && !lockedCell && selectedMonth === "ALL") {
-      resetInspector();
-    }
+    renderDetails();
   }
 
   if (hoveredCell && !state.dragging) {
-    const [tLabel, tBg, tFg] = pal.tiers[hoveredCell.level] || pal.tiers.NONE;
-    document.getElementById("tt-date").textContent = `${hoveredCell.date} · ${hoveredCell.weekday}`;
-    document.getElementById("tt-num").textContent = `${hoveredCell.count} commits`;
-    const tierEl = document.getElementById("tt-tier");
-    tierEl.textContent = tLabel;
-    tierEl.style.background = tBg;
-    tierEl.style.color = tFg;
-    document.getElementById("tt-sub").textContent = `当周累计：${hoveredCell.weekTotal} contributions`;
-
     const tx = Math.min(vw - 210, Math.max(12, state.mouseX + 16));
     const ty = Math.min(vh - 105, Math.max(12, state.mouseY - 78));
     tooltip.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
@@ -1683,33 +1677,23 @@ function renderFrame(now) {
   }
 }
 
-// Initialize UI state cleanly (loading -> ready / empty / error)
+// Resolve the page state before the first theme render or live clock update.
 if (forcedState === "error" || !ctx || !safeMetrics) {
-  setOverlayState(
-    "error",
-    "无法渲染 3D 贡献地形",
-    "当前浏览器未启用 Canvas 2D 上下文或数据加载异常，请重试或刷新页面。",
-    true
-  );
-} else if (forcedState === "loading") {
-  setOverlayState(
-    "loading",
-    state.seasonal === "chuxi" ? "正在点亮除夕烟花地形…" : "正在点亮 3D 贡献地形…",
-    "正在同步年度提交记录与星海坐标…"
-  );
-} else if (cells.length === 0) {
-  setOverlayState(
-    "empty",
-    state.seasonal === "chuxi" ? "除夕辞旧岁 · 暂无贡献记录" : "暂无年度贡献记录",
-    "当前统计窗口内尚无提交柱体，完成新的 GitHub 提交后将自动呈现 3D 地形。"
-  );
-} else {
-  setOverlayState("ready", "", "");
+  state.uiState = "error";
+} else if (forcedState !== "loading") {
+  state.uiState = cells.length ? "ready" : "empty";
+}
+setControlsDisabled(state.uiState !== "ready");
+unlockBtn.hidden = state.uiState !== "ready";
+applyTheme();
+if (seasonalInfo.liveClock) {
+  document.addEventListener("visibilitychange", syncLiveSeasonalWindow);
+  window.addEventListener("focus", syncLiveSeasonalWindow);
+  syncLiveSeasonalWindow();
 }
 
 const hudObserver = new ResizeObserver(syncCompactDeck);
 [hudTopEl, hudBottomEl, companionsEl].forEach(el => hudObserver.observe(el));
-syncCompactDeck();
 requestAnimationFrame(renderFrame);
 </script>
 </body>
