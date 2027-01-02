@@ -31,6 +31,21 @@
   "exclude_repos": [],
   "max_active_repos": 4,
   "max_languages": 5,
+  "seasonal_themes": [
+    {
+      "id": "chuxi",
+      "name": "焰火流萤 · 守岁星穹",
+      "timezone": "Asia/Shanghai",
+      "start_month": 2,
+      "start_day": 5,
+      "end_month": 2,
+      "end_day": 8,
+      "window_label": "02.05–02.08",
+      "badge_label": "CHUXI · 02.05–02.08",
+      "pill_label": "除夕 02.05–02.08",
+      "tagline": "愿此行，终抵群星 · 除夕烟火映流萤，代码织就万家灯火"
+    }
+  ],
   "project_badges": [
     {
       "id": "badge-maapetit",
