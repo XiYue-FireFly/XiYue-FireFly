@@ -319,10 +319,10 @@ CHUXI_THEMES: dict[str, dict[str, Any]] = {
         "constellation_op": "0.22",
         "text_primary": "#380d14",
         "text_secondary": "#6b2832",
-        "text_muted": "#995760",
+        "text_muted": "#803e49",
         "title_0": "#991b1b",
-        "title_1": "#dc2626",
-        "title_2": "#d97706",
+        "title_1": "#b91c1c",
+        "title_2": "#92400e",
         # Festive Red-Gold Palette
         "crimson": "#dc2626",
         "vermilion": "#e11d48",
@@ -960,7 +960,7 @@ def render_hero(
         fest_w = max(122.0, sum(10.5 if ord(ch) > 127 else 6.2 for ch in fest_label) + 30.0)
         if px + fest_w <= 454.0:
             fest_fill_op = "0.26" if theme_name == "dark" else "0.12"
-            fest_text_col = t["gold_soft"] if theme_name == "dark" else t["crimson"]
+            fest_text_col = t["gold_soft"] if theme_name == "dark" else t["title_0"]
             pill_svgs.append(
                 f'<g transform="translate({px:.1f},{py:.1f})">'
                 f'<rect width="{fest_w:.1f}" height="24" rx="12" fill="{t["crimson"]}" fill-opacity="{fest_fill_op}" stroke="{t["gold"]}" stroke-opacity="0.72" stroke-width="1"/>'
@@ -1125,14 +1125,17 @@ def render_hero(
     )
     hero_status_halo_col = t["crimson"] if chuxi else t["ice"]
     hero_status_dot_col = t["gold"] if chuxi else t["ice"]
-    handle_text_col = (t["gold_soft"] if theme_name == "dark" else t["crimson"]) if chuxi else t["sky"]
+    handle_text_col = (t["gold_soft"] if theme_name == "dark" else t["title_1"]) if chuxi else t["sky"]
     quote_ornament = (
         render_fu_diamond(380, 15, 19, t["crimson"], t["gold"], "#fef3c7", "福")
         if chuxi
         else f'<text x="382" y="19" text-anchor="end" font-family="{FONT_MONO}" font-size="10" fill="{t["sakura"]}" opacity="0.82">✦</text>'
     )
-    tele_prs_col = t["gold"] if chuxi else t["sky"]
-    tele_active_col = t["crimson"] if chuxi else t["sakura"]
+    # Keep the bright gold for ornaments, and use the title inks for light-mode figures.
+    light_chuxi = chuxi and theme_name == "light"
+    tele_grad = "titleGrad" if light_chuxi else "animeGrad"
+    tele_prs_col = t["title_2"] if light_chuxi else t["gold"] if chuxi else t["sky"]
+    tele_active_col = t["title_1"] if light_chuxi else t["crimson"] if chuxi else t["sakura"]
     tele_halo_col = t["crimson"] if chuxi else t["sakura"]
     tele_dot_col = t["gold"] if chuxi else t["sakura"]
     hero_grad_stops = (
@@ -1299,7 +1302,7 @@ def render_hero(
       <circle class="status-halo" cx="226" cy="20" r="6.5" fill="{tele_halo_col}" opacity="0.30"/>
       <circle cx="226" cy="20" r="3" fill="{tele_dot_col}"/>
 
-      <text x="18" y="64" font-family="{FONT_MONO}" font-size="35" font-weight="800" fill="url(#{p}-animeGrad)">{total_contrib}</text>
+      <text x="18" y="64" font-family="{FONT_MONO}" font-size="35" font-weight="800" fill="url(#{p}-{tele_grad})">{total_contrib}</text>
       {sparkline_svg}
       <text x="228" y="64" text-anchor="end" font-family="{FONT_MONO}" font-size="9.2" font-weight="600" fill="{t['text_muted']}">12M PULSE</text>
 

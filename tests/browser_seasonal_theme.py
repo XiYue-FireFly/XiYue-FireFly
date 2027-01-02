@@ -1,8 +1,10 @@
 """Run with python tests/browser_seasonal_theme.py after installing Playwright and Chromium."""
 
 import json
+import re
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -16,6 +18,16 @@ from seasonal_theme import resolve_seasonal_theme
 def before_midnight(day: int) -> datetime:
     # Leave a minute for real browser interactions before jumping past midnight.
     return datetime(2027, 2, day, 15, 59, tzinfo=timezone.utc)
+
+
+def contrast(first, second):
+    def luminance(rgb):
+        channels = (v / 255 for v in rgb)
+        linear = (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in channels)
+        return sum(v * weight for v, weight in zip(linear, (0.2126, 0.7152, 0.0722)))
+
+    low, high = sorted((luminance(first), luminance(second)))
+    return (high + 0.05) / (low + 0.05)
 
 
 class LiveThemeTests(unittest.TestCase):
@@ -127,6 +139,89 @@ class LiveThemeTests(unittest.TestCase):
         expect(page.locator("#btn-unlock")).to_be_hidden()
         toggle.click()
         expect(toggle).to_have_attribute("aria-expanded", "false")
+
+    def test_month_filter_and_escape_on_height_control(self):
+        page = self.open_page(6, width=640, height=360, query="?mode=light")
+        page.locator("#btn-deck-toggle").click()
+        scene = page.locator("#scene")
+        scene.press("Home")
+        scene.press("Enter")
+        expect(page.locator("#ins-date")).to_contain_text("2027-01-31")
+        page.locator("#month-bar button").last.click()
+        expect(page.locator("#ins-kicker")).to_have_text("MONTH FOCUS")
+        expect(page.locator("#btn-unlock")).to_be_hidden()
+        self.assertTrue(scene.get_attribute("aria-valuetext").startswith("2027-02-01"))
+        self.assertNotIn("已锁定", scene.get_attribute("aria-valuetext"))
+
+        scene.press("Enter")
+        page.locator("#month-bar button").first.click()
+        expect(page.locator("#ins-date")).to_contain_text("2027-02-01")
+        self.assertIn("已锁定", scene.get_attribute("aria-valuetext"))
+        height = page.locator("#height-slider")
+        initial = float(height.input_value())
+        height.press("ArrowRight")
+        self.assertAlmostEqual(float(height.input_value()), initial + 0.05)
+        height.press("Escape")
+        expect(page.locator("#btn-unlock")).to_be_hidden()
+        expect(height).to_be_focused()
+        self.assertNotIn("已锁定", scene.get_attribute("aria-valuetext"))
+
+    def test_reset_restores_camera_controls_and_projection(self):
+        page = self.open_page(6, reduced_motion="reduce")
+        height = page.get_by_role("slider", name="棱柱高度缩放")
+        page.wait_for_function("renderedHits.length > 0")
+
+        def projection():
+            page.evaluate("() => new Promise(requestAnimationFrame)")
+            return page.evaluate("renderedHits.map(hit => hit.faces.at(-1))")
+
+        initial = projection()
+        self.assertEqual(float(height.input_value()), page.evaluate("state.heightScale"))
+        for mode in ("top", "low"):
+            height.press("ArrowRight")
+            page.locator(f'[data-cam="{mode}"]').click()
+            self.assertNotEqual(projection(), initial)
+            if mode == "top":
+                page.locator("#btn-reset").click()
+            else:
+                page.keyboard.press("r")
+            self.assertEqual(projection(), initial)
+            for selector in ("[data-cam].active", '[data-cam][aria-pressed="true"]'):
+                expect(page.locator(selector)).to_have_attribute("data-cam", "iso")
+            self.assertEqual(float(height.input_value()), page.evaluate("state.heightScale"))
+            self.assertTrue(height.evaluate("el => el.validity.valid"))
+
+    def test_chuxi_light_figure_and_control_contrast(self):
+        theme = resolve_seasonal_theme(self.config, date_override="2027-02-05")
+        hero = ET.fromstring(render_hero(make_sample_metrics(), self.config, "light", seasonal_theme=theme))
+        # Even a black backdrop under the 88% white glass leaves RGB 224.
+        glass = (224, 224, 224)
+        figures = hero.findall(".//{*}text[@font-size='14.5']")
+        self.assertEqual(len(figures), 3)
+        for figure in figures:
+            self.assertGreaterEqual(contrast(bytes.fromhex(figure.get("fill")[1:]), glass), 4.5)
+
+        page = self.open_page(6, query="?mode=light")
+        for background, text in page.evaluate("Object.values(getActivePalette().tiers).map(t => t.slice(1))"):
+            self.assertGreaterEqual(contrast(bytes.fromhex(background[1:]), bytes.fromhex(text[1:])), 4.5)
+
+        def colors(locator, prop):
+            css = locator.evaluate("(el, prop) => getComputedStyle(el)[prop]", prop)
+            return [tuple(map(int, rgb.split(","))) for rgb in re.findall(r"rgb\(([^)]+)\)", css)]
+
+        # Check every stop, including those outside the currently rendered digits.
+        for selector in ("#st-total", "#ins-count", ".btn.active", ".month-btn.active"):
+            element = page.locator(selector).first
+            if "active" in selector:
+                element.hover()
+                page.clock.run_for(250)
+                other = colors(element, "color")[0]
+            else:
+                other = glass
+            stops = colors(element, "backgroundImage")
+            self.assertTrue(stops, selector)
+            for stop in stops:
+                self.assertGreaterEqual(contrast(stop, other), 4.5, selector)
 
     def test_motion_preference_stops_orbit_and_idle_frames(self):
         page = self.open_page(6)

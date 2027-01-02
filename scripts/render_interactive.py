@@ -105,14 +105,14 @@ HTML_TEMPLATE = r'''<!doctype html>
     --focus-ring: #dc2626;
     --text: #380d14;
     --text-sub: #6b2832;
-    --muted: #995760;
-    --aqua: #dc2626;
-    --cyan: #ea580c;
-    --mint: #d97706;
-    --lilac: #e11d48;
-    --rose: #dc2626;
+    --muted: #803e49;
+    --aqua: #b91c1c;
+    --cyan: #ad380e;
+    --mint: #92400e;
+    --lilac: #a8113c;
+    --rose: #b91c1c;
     --pill-bg: rgba(255, 243, 242, 0.94);
-    --pill-active-bg: linear-gradient(135deg, #dc2626, #ea580c);
+    --pill-active-bg: linear-gradient(135deg, var(--rose), var(--cyan));
     --pill-active-text: #ffffff;
     --slider-accent: #dc2626;
     --chibi-shadow: drop-shadow(0 8px 22px rgba(220, 38, 38, 0.26));
@@ -384,7 +384,7 @@ HTML_TEMPLATE = r'''<!doctype html>
     cursor: pointer;
     transition: all .14s ease;
   }
-  .month-btn:hover:not(:disabled) { border-color: var(--border-accent); color: var(--text); }
+  .month-btn:hover:not(:disabled):not(.active) { border-color: var(--border-accent); color: var(--text); }
   .month-btn.active {
     background: var(--pill-active-bg);
     color: var(--pill-active-text);
@@ -685,7 +685,7 @@ HTML_TEMPLATE = r'''<!doctype html>
           <button class="btn" id="btn-reset" title="重置视角 (R)">复位</button>
           <label class="slider-wrap">
             <span>高度</span>
-            <input id="height-slider" type="range" min="0.5" max="2.0" step="0.05" value="1.05" aria-label="棱柱高度缩放" />
+            <input id="height-slider" type="range" min="0.5" max="2.0" step="0.05" value="1.10" aria-label="棱柱高度缩放" />
           </label>
         </div>
         <div class="row" id="month-bar">
@@ -820,11 +820,11 @@ const PALETTES = {
         FOURTH_QUARTILE: ["#fde68a", "#f59e0b", "#b45309"],
       },
       tiers: {
-        NONE: ["DORMANT", "#f7e2e2", "#995760"],
+        NONE: ["DORMANT", "#f7e2e2", "#803e49"],
         FIRST_QUARTILE: ["LANTERN", "#ffe4e6", "#be123c"],
         SECOND_QUARTILE: ["VERMILION", "#fee2e2", "#b91c1c"],
-        THIRD_QUARTILE: ["EMBER", "#ffedd5", "#c2410c"],
-        FOURTH_QUARTILE: ["FIREWORK", "#fef3c7", "#b45309"],
+        THIRD_QUARTILE: ["EMBER", "#ffedd5", "#ad380e"],
+        FOURTH_QUARTILE: ["FIREWORK", "#fef3c7", "#92400e"],
       },
       motes: ["#ef4444", "#f59e0b", "#f43f5e", "#ea580c", "#fbbf24"],
       fireworks: ["#dc2626", "#f59e0b", "#e11d48", "#ea580c"]
@@ -924,17 +924,21 @@ let seasonalTimerId = null;
 let lastSeasonalCheckMs = 0;
 
 // Camera & Interaction State
+const heightSlider = document.getElementById("height-slider");
+const cameraPresets = {
+  iso: { yaw: 0.34, pitch: 0.54, zoom: 1.04 },
+  top: { yaw: 0.04, pitch: 1.30, zoom: 0.98 },
+  low: { yaw: 0.48, pitch: 0.28, zoom: 1.16 },
+};
 const state = {
   theme: initialMode,
   seasonal: seasonalInfo.active ? "chuxi" : "starlight",
   seasonalAvailable: seasonalInfo.available,
-  yaw: 0.34,
-  pitch: 0.54,
-  targetYaw: 0.34,
-  targetPitch: 0.54,
-  zoom: 1.04,
-  targetZoom: 1.04,
-  heightScale: 1.12,
+  ...cameraPresets.iso,
+  targetYaw: cameraPresets.iso.yaw,
+  targetPitch: cameraPresets.iso.pitch,
+  targetZoom: cameraPresets.iso.zoom,
+  heightScale: heightSlider.valueAsNumber,
   autoOrbit: false,
   dragging: false,
   lastX: 0,
@@ -1221,6 +1225,7 @@ function addMonthBtn(key, label) {
   b.setAttribute("aria-pressed", String(key === "ALL"));
   b.onclick = () => {
     selectedMonth = key;
+    if (lockedCell && key !== "ALL" && lockedCell.monthKey !== key) lockedCell = null;
     keyboardCell = null;
     hoveredCell = null;
     document.querySelectorAll("#month-bar .month-btn").forEach(el => {
@@ -1255,23 +1260,25 @@ chibiBtn.onclick = (e) => {
   e.currentTarget.setAttribute("aria-pressed", String(state.showChibi));
   companionsEl.classList.toggle("hidden", !state.showChibi);
 };
-document.getElementById("height-slider").oninput = (e) => {
-  state.heightScale = parseFloat(e.target.value);
+heightSlider.oninput = () => {
+  state.heightScale = heightSlider.valueAsNumber;
   requestRender();
 };
-document.querySelectorAll("[data-cam]").forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll("[data-cam]").forEach(b => {
-      const active = b === btn;
-      b.classList.toggle("active", active);
-      b.setAttribute("aria-pressed", String(active));
-    });
-    requestRender();
-    const mode = btn.dataset.cam;
-    if (mode === "iso") { state.targetYaw = 0.34; state.targetPitch = 0.54; state.targetZoom = 1.04; }
-    if (mode === "top") { state.targetYaw = 0.04; state.targetPitch = 1.30; state.targetZoom = 0.98; }
-    if (mode === "low") { state.targetYaw = 0.48; state.targetPitch = 0.28; state.targetZoom = 1.16; }
-  };
+const cameraButtons = document.querySelectorAll("[data-cam]");
+function selectCamera(mode) {
+  const preset = cameraPresets[mode];
+  state.targetYaw = preset.yaw;
+  state.targetPitch = preset.pitch;
+  state.targetZoom = preset.zoom;
+  cameraButtons.forEach(btn => {
+    const active = btn.dataset.cam === mode;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+  requestRender();
+}
+cameraButtons.forEach(btn => {
+  btn.onclick = () => selectCamera(btn.dataset.cam);
 });
 const orbitBtn = document.getElementById("btn-orbit");
 function setOrbit(enabled) {
@@ -1288,9 +1295,9 @@ motionPreference.addEventListener("change", event => {
   requestRender();
 });
 document.getElementById("btn-reset").onclick = () => {
-  state.targetYaw = 0.34; state.targetPitch = 0.54; state.targetZoom = 1.04;
-  state.heightScale = 1.12;
-  document.getElementById("height-slider").value = "1.12";
+  selectCamera("iso");
+  heightSlider.value = heightSlider.defaultValue;
+  state.heightScale = heightSlider.valueAsNumber;
   setOrbit(false);
   lockedCell = null;
   renderDetails();
@@ -1411,7 +1418,8 @@ function syncDayValue() {
   canvas.setAttribute("aria-valuemin", "1");
   canvas.setAttribute("aria-valuemax", String(days.length));
   canvas.setAttribute("aria-valuenow", String(index + 1));
-  canvas.setAttribute("aria-valuetext", `${day.date}，${day.count} 次贡献，周累计 ${day.weekTotal}${lockedCell === day ? "，已锁定" : ""}`);
+  const lock = !lockedCell ? "" : lockedCell === day ? "，已锁定" : `，已锁定 ${lockedCell.date} 所在周`;
+  canvas.setAttribute("aria-valuetext", `${day.date}，${day.count} 次贡献，周累计 ${day.weekTotal}${lock}`);
 }
 
 function lockWeek(cell) {
@@ -1508,7 +1516,7 @@ canvas.addEventListener("wheel", (e) => {
 window.addEventListener("keydown", (e) => {
   if (e.defaultPrevented || e.isComposing || e.keyCode === 229 ||
       e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-  if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+  if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.closest("input:not([type=range]), textarea, select"))) return;
   if (e.target === canvas && state.uiState === "ready" &&
       ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "Enter"].includes(e.key)) {
     e.preventDefault();
