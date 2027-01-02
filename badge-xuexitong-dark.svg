@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 185 30" width="185" height="30" role="img" aria-label="TOOL Xuexitong Helper">
+  <defs>
+    <clipPath id="badge-xuexitong-dark-clip"><rect x="0.5" y="0.5" width="184" height="29" rx="15"/></clipPath>
+  </defs>
+  <g clip-path="url(#badge-xuexitong-dark-clip)">
+    <rect width="185" height="30" fill="#151e3d"/>
+    <rect width="58.0" height="30" fill="#1f2b54"/>
+    <line x1="14" y1="0.8" x2="171" y2="0.8" stroke="#ffffff" stroke-opacity="0.26" stroke-width="0.9"/>
+    <line x1="58.0" y1="5" x2="58.0" y2="25" stroke="#3f5388" stroke-width="1"/>
+    <circle cx="13" cy="15" r="5" fill="#c4b5fd" opacity="0.22"/>
+    <circle cx="13" cy="15" r="2.8" fill="#c4b5fd"/>
+    <text x="22" y="18.6" font-family="'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, monospace" font-size="9.5" font-weight="700" letter-spacing="0.9" fill="#bfdbfe">TOOL</text>
+    <text x="69.0" y="18.8" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700" fill="#f8fafc">Xuexitong Helper</text>
+  </g>
+  <rect x="0.5" y="0.5" width="184" height="29" rx="15" fill="none" stroke="#c4b5fd" stroke-opacity="0.54" stroke-width="1"/>
+</svg>

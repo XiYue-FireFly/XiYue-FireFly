@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 149 30" width="149" height="30" role="img" aria-label="CONTRIB MaaPetit">
+  <defs>
+    <clipPath id="badge-maapetit-light-clip"><rect x="0.5" y="0.5" width="148" height="29" rx="15"/></clipPath>
+  </defs>
+  <g clip-path="url(#badge-maapetit-light-clip)">
+    <rect width="149" height="30" fill="#ffffff"/>
+    <rect width="72.2" height="30" fill="#f1f6ff"/>
+    <line x1="14" y1="0.8" x2="135" y2="0.8" stroke="#ffffff" stroke-opacity="0.26" stroke-width="0.9"/>
+    <line x1="72.2" y1="5" x2="72.2" y2="25" stroke="#c9d9f3" stroke-width="1"/>
+    <circle cx="13" cy="15" r="5" fill="#14b8a6" opacity="0.22"/>
+    <circle cx="13" cy="15" r="2.8" fill="#14b8a6"/>
+    <text x="22" y="18.6" font-family="'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, monospace" font-size="9.5" font-weight="700" letter-spacing="0.9" fill="#4c5c85">CONTRIB</text>
+    <text x="83.2" y="18.8" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700" fill="#1d2440">MaaPetit</text>
+  </g>
+  <rect x="0.5" y="0.5" width="148" height="29" rx="15" fill="none" stroke="#14b8a6" stroke-opacity="0.54" stroke-width="1"/>
+</svg>

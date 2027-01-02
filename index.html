@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>Firefly (@XiYue-FireFly) · Interactive 3D Firefly Terrain</title>
+<style>
+  :root {
+    --bg-0: #0e1328;
+    --bg-1: #171f3f;
+    --bg-2: #1c1c3e;
+    --surface: rgba(22, 31, 61, 0.78);
+    --surface-strong: rgba(20, 29, 58, 0.94);
+    --border: rgba(196, 181, 253, 0.28);
+    --border-accent: rgba(147, 197, 253, 0.56);
+    --text: #f8fafc;
+    --text-sub: #dbeafe;
+    --muted: #9eb0d4;
+    --aqua: #93c5fd;
+    --cyan: #7dd3fc;
+    --mint: #6ee7d8;
+    --lilac: #c4b5fd;
+    --rose: #fbcfe8;
+    --pill-bg: rgba(27, 37, 72, 0.84);
+    --pill-active-bg: linear-gradient(135deg, #6ee7d8, #93c5fd 48%, #fbcfe8);
+    --pill-active-text: #131a34;
+  }
+  body.light {
+    --bg-0: #fcfdff;
+    --bg-1: #f0f6ff;
+    --bg-2: #fdf2f8;
+    --surface: rgba(255, 255, 255, 0.84);
+    --surface-strong: rgba(255, 255, 255, 0.96);
+    --border: rgba(199, 214, 242, 0.72);
+    --border-accent: rgba(96, 165, 250, 0.56);
+    --text: #1e2540;
+    --text-sub: #3b4768;
+    --muted: #6b799c;
+    --aqua: #3b82f6;
+    --cyan: #38bdf8;
+    --mint: #14b8a6;
+    --lilac: #8b5cf6;
+    --rose: #ec4899;
+    --pill-bg: rgba(240, 245, 255, 0.92);
+    --pill-active-bg: linear-gradient(135deg, #38bdf8, #818cf8 55%, #f472b6);
+    --pill-active-text: #ffffff;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 25% 15%, var(--bg-1), var(--bg-0) 60%, var(--bg-2));
+    color: var(--text);
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    transition: background .25s ease, color .25s ease;
+  }
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+  #scene.dragging { cursor: grabbing; }
+  #scene.pointing { cursor: pointer; }
+
+  .hud-top {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .glass {
+    background: var(--surface);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 12px 36px rgba(2, 6, 23, 0.28);
+    pointer-events: auto;
+  }
+  .identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px 10px 12px;
+  }
+  .avatar-wrap {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    padding: 2px;
+    background: linear-gradient(135deg, var(--mint), var(--cyan), var(--lilac), var(--rose));
+    flex-shrink: 0;
+  }
+  .avatar-wrap img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    background: var(--bg-1);
+  }
+  .id-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: -0.2px;
+  }
+  .id-handle {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--aqua);
+  }
+  .id-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .stats-strip {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 18px;
+  }
+  .stat-item { text-align: right; }
+  .stat-val {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 17px;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--mint), var(--cyan), var(--lilac));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    line-height: 1.15;
+  }
+  .stat-lbl {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.9px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--pill-bg);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all .15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--border-accent); transform: translateY(-1px); }
+  .btn.active {
+    background: var(--pill-active-bg);
+    color: var(--pill-active-text);
+    border-color: transparent;
+  }
+
+  .hud-bottom {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .control-deck {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    max-width: 720px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .row-label {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    color: var(--muted);
+    margin-right: 4px;
+    text-transform: uppercase;
+  }
+  .month-btn {
+    border: 1px solid var(--border);
+    background: var(--pill-bg);
+    color: var(--text-sub);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .14s ease;
+  }
+  .month-btn:hover { border-color: var(--border-accent); color: var(--text); }
+  .month-btn.active {
+    background: var(--pill-active-bg);
+    color: var(--pill-active-text);
+    border-color: transparent;
+  }
+  .slider-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 6px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  input[type=range] {
+    width: 82px;
+    accent-color: #38bdf8;
+    cursor: pointer;
+  }
+
+  .inspector {
+    padding: 12px 16px;
+    min-width: 245px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ins-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .ins-kicker {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--aqua);
+    text-transform: uppercase;
+  }
+  .ins-date {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .ins-count {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 22px;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--mint), var(--cyan), var(--rose));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .ins-meta { font-size: 11.5px; color: var(--muted); }
+  .hint-bar {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 10px;
+    color: var(--muted);
+    opacity: 0.85;
+  }
+
+  #tooltip {
+    position: fixed;
+    pointer-events: none;
+    z-index: 30;
+    padding: 10px 13px;
+    border-radius: 12px;
+    background: var(--surface-strong);
+    border: 1px solid var(--border-accent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.42);
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+    transition: opacity .12s ease;
+    min-width: 175px;
+  }
+  #tooltip.show { opacity: 1; }
+  .tt-date {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .tt-val {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tt-tier {
+    font-size: 9.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+  }
+  .tt-sub {
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--text-sub);
+  }
+
+  .chibi-companion {
+    position: fixed;
+    right: 22px;
+    bottom: 138px;
+    width: 112px;
+    pointer-events: none;
+    z-index: 8;
+    filter: drop-shadow(0 8px 24px rgba(147, 197, 253, 0.42));
+    animation: chibiBob 5.8s ease-in-out infinite;
+    transition: opacity .25s ease;
+  }
+  .bf-companion {
+    position: fixed;
+    right: 122px;
+    bottom: 228px;
+    width: 48px;
+    pointer-events: none;
+    z-index: 8;
+    filter: drop-shadow(0 4px 16px rgba(186, 230, 253, 0.55));
+    animation: chibiBob 4.6s ease-in-out 0.9s infinite;
+    transition: opacity .25s ease;
+  }
+  .chibi-companion.hidden, .bf-companion.hidden { opacity: 0; }
+  @keyframes chibiBob {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-8px); }
+  }
+  @media (max-width: 820px) {
+    .stats-strip { display: none; }
+    .chibi-companion { width: 78px; bottom: 196px; right: 10px; }
+    .bf-companion { width: 34px; bottom: 266px; right: 78px; }
+    .inspector { min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div class="hud-top">
+    <div class="glass identity">
+      <div class="avatar-wrap" id="avatar-box"></div>
+      <div>
+        <div class="id-title">
+          <span id="id-name">Firefly</span>
+          <span class="id-handle" id="id-handle">@XiYue-FireFly</span>
+        </div>
+        <div class="id-sub" id="id-tagline">愿此行，终抵群星 · Interactive 3D Metamorphosis Terrain</div>
+      </div>
+    </div>
+
+    <div class="glass stats-strip">
+      <div class="stat-item">
+        <div class="stat-val" id="st-total">—</div>
+        <div class="stat-lbl">Total (1Y)</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val" id="st-peak">—</div>
+        <div class="stat-lbl">Peak Day</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val" id="st-active">—</div>
+        <div class="stat-lbl">Active Days</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val" id="st-streak">—</div>
+        <div class="stat-lbl">Best Streak</div>
+      </div>
+    </div>
+
+    <div class="glass top-actions">
+      <button class="btn" id="btn-theme" title="切换暗色/亮色主题 (T)">🌙 暗色</button>
+      <button class="btn active" id="btn-chibi" title="显示/隐藏流萤小人">🦋 小人</button>
+      <a class="btn" id="btn-github" href="https://github.com/XiYue-FireFly" target="_blank" rel="noreferrer">← 返回 GitHub</a>
+    </div>
+  </div>
+
+  <img class="bf-companion" id="bf-img" alt="SP Firefly Butterfly" />
+  <img class="chibi-companion" id="chibi-img" alt="SP Firefly Chibi" />
+
+  <div class="hud-bottom">
+    <div class="glass control-deck">
+      <div class="row">
+        <span class="row-label">Camera</span>
+        <button class="btn active" data-cam="iso">45° 等距</button>
+        <button class="btn" data-cam="top">星海俯视</button>
+        <button class="btn" data-cam="low">低空仰望</button>
+        <button class="btn" id="btn-orbit">⟳ 自动巡航</button>
+        <button class="btn" id="btn-reset" title="重置视角 (R)">复位</button>
+        <label class="slider-wrap">
+          <span>高度</span>
+          <input id="height-slider" type="range" min="0.5" max="2.0" step="0.05" value="1.05" />
+        </label>
+      </div>
+      <div class="row" id="month-bar">
+        <span class="row-label">Month</span>
+      </div>
+      <div class="hint-bar">🖱️ 左键拖拽 360° 旋转 · 滚轮缩放 · 悬停查看每日提交 · 点击柱体锁定整周 · [Space] 巡航 · [R] 复位</div>
+    </div>
+
+    <div class="glass inspector" id="inspector">
+      <div class="ins-head">
+        <span class="ins-kicker" id="ins-kicker">DAY INSPECTOR</span>
+        <button class="month-btn" id="btn-unlock" style="display:none">取消锁定</button>
+      </div>
+      <div class="ins-date" id="ins-date">悬停或点击任意晶柱查看详情</div>
+      <div class="ins-count" id="ins-count">—</div>
+      <div class="ins-meta" id="ins-meta">同步时间：<span id="ins-synced">—</span></div>
+    </div>
+  </div>
+
+  <div id="tooltip">
+    <div class="tt-date" id="tt-date"></div>
+    <div class="tt-val"><span id="tt-num"></span><span class="tt-tier" id="tt-tier"></span></div>
+    <div class="tt-sub" id="tt-sub"></div>
+  </div>
+
+<script>
+const METRICS = {"generated_at": "2027-01-02 UTC", "username": "XiYue-FireFly", "name": "Firefly", "avatar_data_uri": "data:image/jpeg;base64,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", "followers": 1, "public_repos": 7, "own_stars": 3, "contrib_stars": 2438, "impact_stars": 2441, "top_external_repo": {"full_name": "architect9331/MaaPetit", "stars": 1547}, "total_contributions": 773, "commits": 558, "prs_year": 167, "merged_prs": 141, "reviews": 1, "issues_year": 36, "issues_total": 37, "active_days": 70, "current_streak": 6, "longest_streak": 12, "peak_day": {"date": "2026-07-08", "count": 89}, "active_repos_count": 7, "active_repos": [{"name": "AgentHub", "full_name": "XiYue-FireFly/AgentHub", "is_external": false, "commits": 298, "stars": 1, "language": "TypeScript", "language_color": "#3178c6"}, {"name": "MaaPetit", "full_name": "architect9331/MaaPetit", "is_external": true, "commits": 131, "stars": 1547, "language": "Python", "language_color": "#3572A5"}, {"name": "Xuexitong-Answer-Helper", "full_name": "XiYue-FireFly/Xuexitong-Answer-Helper", "is_external": false, "commits": 87, "stars": 2, "language": "TypeScript", "language_color": "#3178c6"}, {"name": "VMS-xingcheng", "full_name": "XiYue-FireFly/VMS-xingcheng", "is_external": false, "commits": 18, "stars": 0, "language": "Java", "language_color": "#b07219"}], "languages": [{"name": "TypeScript", "percent": 46.5, "raw_percent": 43.9, "color": "#3178c6"}, {"name": "Java", "percent": 26.5, "raw_percent": 25.0, "color": "#b07219"}, {"name": "Python", "percent": 12.8, "raw_percent": 12.1, "color": "#3572A5"}, {"name": "JavaScript", "percent": 8.2, "raw_percent": 7.7, "color": "#f1e05a"}, {"name": "Vue", "percent": 6.0, "raw_percent": 5.7, "color": "#41b883"}], "weeks": [{"firstDay": "2025-12-28", "days": [{"date": "2025-12-28", "count": 0, "level": "NONE"}, {"date": "2025-12-29", "count": 0, "level": "NONE"}, {"date": "2025-12-30", "count": 0, "level": "NONE"}, {"date": "2025-12-31", "count": 0, "level": "NONE"}, {"date": "2026-01-01", "count": 0, "level": "NONE"}, {"date": "2026-01-02", "count": 0, "level": "NONE"}, {"date": "2026-01-03", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-01-04", "days": [{"date": "2026-01-04", "count": 0, "level": "NONE"}, {"date": "2026-01-05", "count": 0, "level": "NONE"}, {"date": "2026-01-06", "count": 0, "level": "NONE"}, {"date": "2026-01-07", "count": 0, "level": "NONE"}, {"date": "2026-01-08", "count": 0, "level": "NONE"}, {"date": "2026-01-09", "count": 0, "level": "NONE"}, {"date": "2026-01-10", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-01-11", "days": [{"date": "2026-01-11", "count": 0, "level": "NONE"}, {"date": "2026-01-12", "count": 0, "level": "NONE"}, {"date": "2026-01-13", "count": 0, "level": "NONE"}, {"date": "2026-01-14", "count": 0, "level": "NONE"}, {"date": "2026-01-15", "count": 0, "level": "NONE"}, {"date": "2026-01-16", "count": 0, "level": "NONE"}, {"date": "2026-01-17", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-01-18", "days": [{"date": "2026-01-18", "count": 0, "level": "NONE"}, {"date": "2026-01-19", "count": 0, "level": "NONE"}, {"date": "2026-01-20", "count": 0, "level": "NONE"}, {"date": "2026-01-21", "count": 0, "level": "NONE"}, {"date": "2026-01-22", "count": 0, "level": "NONE"}, {"date": "2026-01-23", "count": 0, "level": "NONE"}, {"date": "2026-01-24", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-01-25", "days": [{"date": "2026-01-25", "count": 0, "level": "NONE"}, {"date": "2026-01-26", "count": 0, "level": "NONE"}, {"date": "2026-01-27", "count": 0, "level": "NONE"}, {"date": "2026-01-28", "count": 0, "level": "NONE"}, {"date": "2026-01-29", "count": 0, "level": "NONE"}, {"date": "2026-01-30", "count": 0, "level": "NONE"}, {"date": "2026-01-31", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-02-01", "days": [{"date": "2026-02-01", "count": 0, "level": "NONE"}, {"date": "2026-02-02", "count": 0, "level": "NONE"}, {"date": "2026-02-03", "count": 0, "level": "NONE"}, {"date": "2026-02-04", "count": 0, "level": "NONE"}, {"date": "2026-02-05", "count": 0, "level": "NONE"}, {"date": "2026-02-06", "count": 0, "level": "NONE"}, {"date": "2026-02-07", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-02-08", "days": [{"date": "2026-02-08", "count": 0, "level": "NONE"}, {"date": "2026-02-09", "count": 0, "level": "NONE"}, {"date": "2026-02-10", "count": 0, "level": "NONE"}, {"date": "2026-02-11", "count": 8, "level": "FIRST_QUARTILE"}, {"date": "2026-02-12", "count": 0, "level": "NONE"}, {"date": "2026-02-13", "count": 0, "level": "NONE"}, {"date": "2026-02-14", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-02-15", "days": [{"date": "2026-02-15", "count": 0, "level": "NONE"}, {"date": "2026-02-16", "count": 0, "level": "NONE"}, {"date": "2026-02-17", "count": 0, "level": "NONE"}, {"date": "2026-02-18", "count": 0, "level": "NONE"}, {"date": "2026-02-19", "count": 0, "level": "NONE"}, {"date": "2026-02-20", "count": 0, "level": "NONE"}, {"date": "2026-02-21", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-02-22", "days": [{"date": "2026-02-22", "count": 0, "level": "NONE"}, {"date": "2026-02-23", "count": 0, "level": "NONE"}, {"date": "2026-02-24", "count": 0, "level": "NONE"}, {"date": "2026-02-25", "count": 0, "level": "NONE"}, {"date": "2026-02-26", "count": 0, "level": "NONE"}, {"date": "2026-02-27", "count": 0, "level": "NONE"}, {"date": "2026-02-28", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-03-01", "days": [{"date": "2026-03-01", "count": 6, "level": "FIRST_QUARTILE"}, {"date": "2026-03-02", "count": 0, "level": "NONE"}, {"date": "2026-03-03", "count": 0, "level": "NONE"}, {"date": "2026-03-04", "count": 0, "level": "NONE"}, {"date": "2026-03-05", "count": 0, "level": "NONE"}, {"date": "2026-03-06", "count": 0, "level": "NONE"}, {"date": "2026-03-07", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-03-08", "days": [{"date": "2026-03-08", "count": 0, "level": "NONE"}, {"date": "2026-03-09", "count": 0, "level": "NONE"}, {"date": "2026-03-10", "count": 0, "level": "NONE"}, {"date": "2026-03-11", "count": 0, "level": "NONE"}, {"date": "2026-03-12", "count": 0, "level": "NONE"}, {"date": "2026-03-13", "count": 0, "level": "NONE"}, {"date": "2026-03-14", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-03-15", "days": [{"date": "2026-03-15", "count": 0, "level": "NONE"}, {"date": "2026-03-16", "count": 0, "level": "NONE"}, {"date": "2026-03-17", "count": 0, "level": "NONE"}, {"date": "2026-03-18", "count": 0, "level": "NONE"}, {"date": "2026-03-19", "count": 2, "level": "FIRST_QUARTILE"}, {"date": "2026-03-20", "count": 0, "level": "NONE"}, {"date": "2026-03-21", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-03-22", "days": [{"date": "2026-03-22", "count": 0, "level": "NONE"}, {"date": "2026-03-23", "count": 0, "level": "NONE"}, {"date": "2026-03-24", "count": 0, "level": "NONE"}, {"date": "2026-03-25", "count": 0, "level": "NONE"}, {"date": "2026-03-26", "count": 0, "level": "NONE"}, {"date": "2026-03-27", "count": 0, "level": "NONE"}, {"date": "2026-03-28", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-03-29", "days": [{"date": "2026-03-29", "count": 0, "level": "NONE"}, {"date": "2026-03-30", "count": 0, "level": "NONE"}, {"date": "2026-03-31", "count": 0, "level": "NONE"}, {"date": "2026-04-01", "count": 0, "level": "NONE"}, {"date": "2026-04-02", "count": 0, "level": "NONE"}, {"date": "2026-04-03", "count": 0, "level": "NONE"}, {"date": "2026-04-04", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-04-05", "days": [{"date": "2026-04-05", "count": 0, "level": "NONE"}, {"date": "2026-04-06", "count": 0, "level": "NONE"}, {"date": "2026-04-07", "count": 0, "level": "NONE"}, {"date": "2026-04-08", "count": 0, "level": "NONE"}, {"date": "2026-04-09", "count": 0, "level": "NONE"}, {"date": "2026-04-10", "count": 0, "level": "NONE"}, {"date": "2026-04-11", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-04-12", "days": [{"date": "2026-04-12", "count": 0, "level": "NONE"}, {"date": "2026-04-13", "count": 0, "level": "NONE"}, {"date": "2026-04-14", "count": 0, "level": "NONE"}, {"date": "2026-04-15", "count": 0, "level": "NONE"}, {"date": "2026-04-16", "count": 0, "level": "NONE"}, {"date": "2026-04-17", "count": 0, "level": "NONE"}, {"date": "2026-04-18", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-04-19", "days": [{"date": "2026-04-19", "count": 0, "level": "NONE"}, {"date": "2026-04-20", "count": 0, "level": "NONE"}, {"date": "2026-04-21", "count": 0, "level": "NONE"}, {"date": "2026-04-22", "count": 0, "level": "NONE"}, {"date": "2026-04-23", "count": 0, "level": "NONE"}, {"date": "2026-04-24", "count": 0, "level": "NONE"}, {"date": "2026-04-25", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-04-26", "days": [{"date": "2026-04-26", "count": 0, "level": "NONE"}, {"date": "2026-04-27", "count": 1, "level": "FIRST_QUARTILE"}, {"date": "2026-04-28", "count": 0, "level": "NONE"}, {"date": "2026-04-29", "count": 0, "level": "NONE"}, {"date": "2026-04-30", "count": 0, "level": "NONE"}, {"date": "2026-05-01", "count": 0, "level": "NONE"}, {"date": "2026-05-02", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-05-03", "days": [{"date": "2026-05-03", "count": 0, "level": "NONE"}, {"date": "2026-05-04", "count": 0, "level": "NONE"}, {"date": "2026-05-05", "count": 0, "level": "NONE"}, {"date": "2026-05-06", "count": 0, "level": "NONE"}, {"date": "2026-05-07", "count": 0, "level": "NONE"}, {"date": "2026-05-08", "count": 0, "level": "NONE"}, {"date": "2026-05-09", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-05-10", "days": [{"date": "2026-05-10", "count": 0, "level": "NONE"}, {"date": "2026-05-11", "count": 0, "level": "NONE"}, {"date": "2026-05-12", "count": 0, "level": "NONE"}, {"date": "2026-05-13", "count": 0, "level": "NONE"}, {"date": "2026-05-14", "count": 0, "level": "NONE"}, {"date": "2026-05-15", "count": 0, "level": "NONE"}, {"date": "2026-05-16", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-05-17", "days": [{"date": "2026-05-17", "count": 0, "level": "NONE"}, {"date": "2026-05-18", "count": 0, "level": "NONE"}, {"date": "2026-05-19", "count": 0, "level": "NONE"}, {"date": "2026-05-20", "count": 0, "level": "NONE"}, {"date": "2026-05-21", "count": 0, "level": "NONE"}, {"date": "2026-05-22", "count": 0, "level": "NONE"}, {"date": "2026-05-23", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-05-24", "days": [{"date": "2026-05-24", "count": 0, "level": "NONE"}, {"date": "2026-05-25", "count": 0, "level": "NONE"}, {"date": "2026-05-26", "count": 19, "level": "THIRD_QUARTILE"}, {"date": "2026-05-27", "count": 0, "level": "NONE"}, {"date": "2026-05-28", "count": 0, "level": "NONE"}, {"date": "2026-05-29", "count": 0, "level": "NONE"}, {"date": "2026-05-30", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-05-31", "days": [{"date": "2026-05-31", "count": 0, "level": "NONE"}, {"date": "2026-06-01", "count": 3, "level": "FIRST_QUARTILE"}, {"date": "2026-06-02", "count": 0, "level": "NONE"}, {"date": "2026-06-03", "count": 0, "level": "NONE"}, {"date": "2026-06-04", "count": 3, "level": "FIRST_QUARTILE"}, {"date": "2026-06-05", "count": 0, "level": "NONE"}, {"date": "2026-06-06", "count": 1, "level": "FIRST_QUARTILE"}]}, {"firstDay": "2026-06-07", "days": [{"date": "2026-06-07", "count": 26, "level": "THIRD_QUARTILE"}, {"date": "2026-06-08", "count": 8, "level": "FIRST_QUARTILE"}, {"date": "2026-06-09", "count": 1, "level": "FIRST_QUARTILE"}, {"date": "2026-06-10", "count": 0, "level": "NONE"}, {"date": "2026-06-11", "count": 0, "level": "NONE"}, {"date": "2026-06-12", "count": 0, "level": "NONE"}, {"date": "2026-06-13", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-06-14", "days": [{"date": "2026-06-14", "count": 0, "level": "NONE"}, {"date": "2026-06-15", "count": 0, "level": "NONE"}, {"date": "2026-06-16", "count": 0, "level": "NONE"}, {"date": "2026-06-17", "count": 4, "level": "FIRST_QUARTILE"}, {"date": "2026-06-18", "count": 2, "level": "FIRST_QUARTILE"}, {"date": "2026-06-19", "count": 3, "level": "FIRST_QUARTILE"}, {"date": "2026-06-20", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-06-21", "days": [{"date": "2026-06-21", "count": 84, "level": "FOURTH_QUARTILE"}, {"date": "2026-06-22", "count": 27, "level": "THIRD_QUARTILE"}, {"date": "2026-06-23", "count": 3, "level": "FIRST_QUARTILE"}, {"date": "2026-06-24", "count": 0, "level": "NONE"}, {"date": "2026-06-25", "count": 3, "level": "FIRST_QUARTILE"}, {"date": "2026-06-26", "count": 8, "level": "FIRST_QUARTILE"}, {"date": "2026-06-27", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-06-28", "days": [{"date": "2026-06-28", "count": 0, "level": "NONE"}, {"date": "2026-06-29", "count": 0, "level": "NONE"}, {"date": "2026-06-30", "count": 0, "level": "NONE"}, {"date": "2026-07-01", "count": 6, "level": "FIRST_QUARTILE"}, {"date": "2026-07-02", "count": 0, "level": "NONE"}, {"date": "2026-07-03", "count": 0, "level": "NONE"}, {"date": "2026-07-04", "count": 29, "level": "FOURTH_QUARTILE"}]}, {"firstDay": "2026-07-05", "days": [{"date": "2026-07-05", "count": 0, "level": "NONE"}, {"date": "2026-07-06", "count": 18, "level": "SECOND_QUARTILE"}, {"date": "2026-07-07", "count": 0, "level": "NONE"}, {"date": "2026-07-08", "count": 89, "level": "FOURTH_QUARTILE"}, {"date": "2026-07-09", "count": 7, "level": "FIRST_QUARTILE"}, {"date": "2026-07-10", "count": 9, "level": "FIRST_QUARTILE"}, {"date": "2026-07-11", "count": 4, "level": "FIRST_QUARTILE"}]}, {"firstDay": "2026-07-12", "days": [{"date": "2026-07-12", "count": 3, "level": "FIRST_QUARTILE"}, {"date": "2026-07-13", "count": 0, "level": "NONE"}, {"date": "2026-07-14", "count": 0, "level": "NONE"}, {"date": "2026-07-15", "count": 0, "level": "NONE"}, {"date": "2026-07-16", "count": 0, "level": "NONE"}, {"date": "2026-07-17", "count": 0, "level": "NONE"}, {"date": "2026-07-18", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-07-19", "days": [{"date": "2026-07-19", "count": 0, "level": "NONE"}, {"date": "2026-07-20", "count": 0, "level": "NONE"}, {"date": "2026-07-21", "count": 0, "level": "NONE"}, {"date": "2026-07-22", "count": 1, "level": "FIRST_QUARTILE"}, {"date": "2026-07-23", "count": 3, "level": "FIRST_QUARTILE"}, {"date": "2026-07-24", "count": 0, "level": "NONE"}, {"date": "2026-07-25", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-07-26", "days": [{"date": "2026-07-26", "count": 0, "level": "NONE"}, {"date": "2026-07-27", "count": 0, "level": "NONE"}, {"date": "2026-07-28", "count": 0, "level": "NONE"}, {"date": "2026-07-29", "count": 0, "level": "NONE"}, {"date": "2026-07-30", "count": 0, "level": "NONE"}, {"date": "2026-07-31", "count": 0, "level": "NONE"}, {"date": "2026-08-01", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-08-02", "days": [{"date": "2026-08-02", "count": 0, "level": "NONE"}, {"date": "2026-08-03", "count": 1, "level": "FIRST_QUARTILE"}, {"date": "2026-08-04", "count": 0, "level": "NONE"}, {"date": "2026-08-05", "count": 0, "level": "NONE"}, {"date": "2026-08-06", "count": 0, "level": "NONE"}, {"date": "2026-08-07", "count": 0, "level": "NONE"}, {"date": "2026-08-08", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-08-09", "days": [{"date": "2026-08-09", "count": 0, "level": "NONE"}, {"date": "2026-08-10", "count": 0, "level": "NONE"}, {"date": "2026-08-11", "count": 0, "level": "NONE"}, {"date": "2026-08-12", "count": 0, "level": "NONE"}, {"date": "2026-08-13", "count": 0, "level": "NONE"}, {"date": "2026-08-14", "count": 0, "level": "NONE"}, {"date": "2026-08-15", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-08-16", "days": [{"date": "2026-08-16", "count": 0, "level": "NONE"}, {"date": "2026-08-17", "count": 0, "level": "NONE"}, {"date": "2026-08-18", "count": 0, "level": "NONE"}, {"date": "2026-08-19", "count": 0, "level": "NONE"}, {"date": "2026-08-20", "count": 0, "level": "NONE"}, {"date": "2026-08-21", "count": 0, "level": "NONE"}, {"date": "2026-08-22", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-08-23", "days": [{"date": "2026-08-23", "count": 0, "level": "NONE"}, {"date": "2026-08-24", "count": 1, "level": "FIRST_QUARTILE"}, {"date": "2026-08-25", "count": 0, "level": "NONE"}, {"date": "2026-08-26", "count": 0, "level": "NONE"}, {"date": "2026-08-27", "count": 0, "level": "NONE"}, {"date": "2026-08-28", "count": 0, "level": "NONE"}, {"date": "2026-08-29", "count": 6, "level": "FIRST_QUARTILE"}]}, {"firstDay": "2026-08-30", "days": [{"date": "2026-08-30", "count": 8, "level": "FIRST_QUARTILE"}, {"date": "2026-08-31", "count": 0, "level": "NONE"}, {"date": "2026-09-01", "count": 0, "level": "NONE"}, {"date": "2026-09-02", "count": 0, "level": "NONE"}, {"date": "2026-09-03", "count": 2, "level": "FIRST_QUARTILE"}, {"date": "2026-09-04", "count": 0, "level": "NONE"}, {"date": "2026-09-05", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-09-06", "days": [{"date": "2026-09-06", "count": 0, "level": "NONE"}, {"date": "2026-09-07", "count": 0, "level": "NONE"}, {"date": "2026-09-08", "count": 0, "level": "NONE"}, {"date": "2026-09-09", "count": 0, "level": "NONE"}, {"date": "2026-09-10", "count": 0, "level": "NONE"}, {"date": "2026-09-11", "count": 0, "level": "NONE"}, {"date": "2026-09-12", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-09-13", "days": [{"date": "2026-09-13", "count": 0, "level": "NONE"}, {"date": "2026-09-14", "count": 0, "level": "NONE"}, {"date": "2026-09-15", "count": 0, "level": "NONE"}, {"date": "2026-09-16", "count": 2, "level": "FIRST_QUARTILE"}, {"date": "2026-09-17", "count": 1, "level": "FIRST_QUARTILE"}, {"date": "2026-09-18", "count": 0, "level": "NONE"}, {"date": "2026-09-19", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-09-20", "days": [{"date": "2026-09-20", "count": 0, "level": "NONE"}, {"date": "2026-09-21", "count": 1, "level": "FIRST_QUARTILE"}, {"date": "2026-09-22", "count": 0, "level": "NONE"}, {"date": "2026-09-23", "count": 0, "level": "NONE"}, {"date": "2026-09-24", "count": 0, "level": "NONE"}, {"date": "2026-09-25", "count": 0, "level": "NONE"}, {"date": "2026-09-26", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-09-27", "days": [{"date": "2026-09-27", "count": 0, "level": "NONE"}, {"date": "2026-09-28", "count": 0, "level": "NONE"}, {"date": "2026-09-29", "count": 0, "level": "NONE"}, {"date": "2026-09-30", "count": 0, "level": "NONE"}, {"date": "2026-10-01", "count": 0, "level": "NONE"}, {"date": "2026-10-02", "count": 0, "level": "NONE"}, {"date": "2026-10-03", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-10-04", "days": [{"date": "2026-10-04", "count": 0, "level": "NONE"}, {"date": "2026-10-05", "count": 0, "level": "NONE"}, {"date": "2026-10-06", "count": 0, "level": "NONE"}, {"date": "2026-10-07", "count": 0, "level": "NONE"}, {"date": "2026-10-08", "count": 0, "level": "NONE"}, {"date": "2026-10-09", "count": 0, "level": "NONE"}, {"date": "2026-10-10", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-10-11", "days": [{"date": "2026-10-11", "count": 0, "level": "NONE"}, {"date": "2026-10-12", "count": 0, "level": "NONE"}, {"date": "2026-10-13", "count": 0, "level": "NONE"}, {"date": "2026-10-14", "count": 1, "level": "FIRST_QUARTILE"}, {"date": "2026-10-15", "count": 1, "level": "FIRST_QUARTILE"}, {"date": "2026-10-16", "count": 1, "level": "FIRST_QUARTILE"}, {"date": "2026-10-17", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-10-18", "days": [{"date": "2026-10-18", "count": 0, "level": "NONE"}, {"date": "2026-10-19", "count": 0, "level": "NONE"}, {"date": "2026-10-20", "count": 2, "level": "FIRST_QUARTILE"}, {"date": "2026-10-21", "count": 0, "level": "NONE"}, {"date": "2026-10-22", "count": 0, "level": "NONE"}, {"date": "2026-10-23", "count": 0, "level": "NONE"}, {"date": "2026-10-24", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-10-25", "days": [{"date": "2026-10-25", "count": 1, "level": "FIRST_QUARTILE"}, {"date": "2026-10-26", "count": 0, "level": "NONE"}, {"date": "2026-10-27", "count": 0, "level": "NONE"}, {"date": "2026-10-28", "count": 0, "level": "NONE"}, {"date": "2026-10-29", "count": 0, "level": "NONE"}, {"date": "2026-10-30", "count": 0, "level": "NONE"}, {"date": "2026-10-31", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-11-01", "days": [{"date": "2026-11-01", "count": 0, "level": "NONE"}, {"date": "2026-11-02", "count": 0, "level": "NONE"}, {"date": "2026-11-03", "count": 0, "level": "NONE"}, {"date": "2026-11-04", "count": 0, "level": "NONE"}, {"date": "2026-11-05", "count": 0, "level": "NONE"}, {"date": "2026-11-06", "count": 0, "level": "NONE"}, {"date": "2026-11-07", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-11-08", "days": [{"date": "2026-11-08", "count": 0, "level": "NONE"}, {"date": "2026-11-09", "count": 0, "level": "NONE"}, {"date": "2026-11-10", "count": 0, "level": "NONE"}, {"date": "2026-11-11", "count": 0, "level": "NONE"}, {"date": "2026-11-12", "count": 0, "level": "NONE"}, {"date": "2026-11-13", "count": 0, "level": "NONE"}, {"date": "2026-11-14", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-11-15", "days": [{"date": "2026-11-15", "count": 0, "level": "NONE"}, {"date": "2026-11-16", "count": 0, "level": "NONE"}, {"date": "2026-11-17", "count": 3, "level": "FIRST_QUARTILE"}, {"date": "2026-11-18", "count": 6, "level": "FIRST_QUARTILE"}, {"date": "2026-11-19", "count": 3, "level": "FIRST_QUARTILE"}, {"date": "2026-11-20", "count": 0, "level": "NONE"}, {"date": "2026-11-21", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-11-22", "days": [{"date": "2026-11-22", "count": 2, "level": "FIRST_QUARTILE"}, {"date": "2026-11-23", "count": 0, "level": "NONE"}, {"date": "2026-11-24", "count": 0, "level": "NONE"}, {"date": "2026-11-25", "count": 0, "level": "NONE"}, {"date": "2026-11-26", "count": 0, "level": "NONE"}, {"date": "2026-11-27", "count": 0, "level": "NONE"}, {"date": "2026-11-28", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-11-29", "days": [{"date": "2026-11-29", "count": 12, "level": "SECOND_QUARTILE"}, {"date": "2026-11-30", "count": 5, "level": "FIRST_QUARTILE"}, {"date": "2026-12-01", "count": 0, "level": "NONE"}, {"date": "2026-12-02", "count": 0, "level": "NONE"}, {"date": "2026-12-03", "count": 0, "level": "NONE"}, {"date": "2026-12-04", "count": 0, "level": "NONE"}, {"date": "2026-12-05", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-12-06", "days": [{"date": "2026-12-06", "count": 0, "level": "NONE"}, {"date": "2026-12-07", "count": 1, "level": "FIRST_QUARTILE"}, {"date": "2026-12-08", "count": 7, "level": "FIRST_QUARTILE"}, {"date": "2026-12-09", "count": 9, "level": "FIRST_QUARTILE"}, {"date": "2026-12-10", "count": 14, "level": "SECOND_QUARTILE"}, {"date": "2026-12-11", "count": 0, "level": "NONE"}, {"date": "2026-12-12", "count": 5, "level": "FIRST_QUARTILE"}]}, {"firstDay": "2026-12-13", "days": [{"date": "2026-12-13", "count": 3, "level": "FIRST_QUARTILE"}, {"date": "2026-12-14", "count": 24, "level": "THIRD_QUARTILE"}, {"date": "2026-12-15", "count": 23, "level": "THIRD_QUARTILE"}, {"date": "2026-12-16", "count": 8, "level": "FIRST_QUARTILE"}, {"date": "2026-12-17", "count": 2, "level": "FIRST_QUARTILE"}, {"date": "2026-12-18", "count": 4, "level": "FIRST_QUARTILE"}, {"date": "2026-12-19", "count": 20, "level": "THIRD_QUARTILE"}]}, {"firstDay": "2026-12-20", "days": [{"date": "2026-12-20", "count": 73, "level": "FOURTH_QUARTILE"}, {"date": "2026-12-21", "count": 37, "level": "FOURTH_QUARTILE"}, {"date": "2026-12-22", "count": 25, "level": "THIRD_QUARTILE"}, {"date": "2026-12-23", "count": 11, "level": "SECOND_QUARTILE"}, {"date": "2026-12-24", "count": 0, "level": "NONE"}, {"date": "2026-12-25", "count": 0, "level": "NONE"}, {"date": "2026-12-26", "count": 0, "level": "NONE"}]}, {"firstDay": "2026-12-27", "days": [{"date": "2026-12-27", "count": 0, "level": "NONE"}, {"date": "2026-12-28", "count": 8, "level": "FIRST_QUARTILE"}, {"date": "2026-12-29", "count": 22, "level": "THIRD_QUARTILE"}, {"date": "2026-12-30", "count": 22, "level": "THIRD_QUARTILE"}, {"date": "2026-12-31", "count": 7, "level": "FIRST_QUARTILE"}, {"date": "2027-01-01", "count": 5, "level": "FIRST_QUARTILE"}, {"date": "2027-01-02", "count": 3, "level": "FIRST_QUARTILE"}]}]};
+const CONFIG = {"username": "XiYue-FireFly", "display_name": "Firefly", "subtitle_tag": "XIYUE-FIREFLY", "tagline": "愿此行，终抵群星 · 破茧成蝶，以代码织就星海微光", "focus_pills": ["AI Agents", "Automation", "Full-Stack"], "achievements": ["Pull Shark", "Pair Extraordinaire", "Quickdraw"], "ignore_languages": ["CSS", "Less", "SCSS", "HTML", "FreeMarker", "Batchfile", "NSIS", "Shell", "PowerShell", "Makefile", "Dockerfile", "HLSL", "Objective-C"], "exclude_repos": [], "max_active_repos": 4, "max_languages": 5, "project_badges": [{"id": "badge-maapetit", "kicker": "CONTRIB", "label": "MaaPetit", "url": "https://github.com/architect9331/MaaPetit", "accent": "emerald"}, {"id": "badge-agenthub", "kicker": "PROJECT", "label": "AgentHub", "url": "https://github.com/XiYue-FireFly/AgentHub", "accent": "cyan"}, {"id": "badge-xuexitong", "kicker": "TOOL", "label": "Xuexitong Helper", "url": "https://github.com/XiYue-FireFly/Xuexitong-Answer-Helper", "accent": "lilac"}], "stack_badges": [{"id": "stack-ts", "label": "TypeScript", "dot": "#3178c6", "accent": "cyan"}, {"id": "stack-py", "label": "Python", "dot": "#38bdf8", "accent": "emerald"}, {"id": "stack-java", "label": "Java", "dot": "#f59e0b", "accent": "gold"}, {"id": "stack-vue", "label": "Vue", "dot": "#2ef2a5", "accent": "emerald"}]};
+const CHIBI_SRC = "firefly-chibi.png";
+const BF_SRC = "butterfly-1.png";
+
+const PALETTES = {
+  dark: {
+    slabTop: "#182243", slabLeft: "#111934", slabRight: "#0c1228", slabStroke: "rgba(147,197,253,0.34)",
+    shadow: "rgba(7,10,24,0.48)",
+    label: "rgba(191,219,254,0.86)",
+    gridLine: "rgba(196,181,253,0.08)",
+    bevel: "rgba(255,255,255,0.44)",
+    hoverRim: "#ffffff",
+    prisms: {
+      NONE: ["#212c52", "#182140", "#121933"],
+      FIRST_QUARTILE: ["#8b9cf9", "#6d7fe8", "#5566cc"],
+      SECOND_QUARTILE: ["#7dd3fc", "#49b2f5", "#2d90d6"],
+      THIRD_QUARTILE: ["#7bf0df", "#3cd2be", "#24ad9c"],
+      FOURTH_QUARTILE: ["#ffe4f2", "#f5a3d0", "#c882d6"],
+    },
+    tiers: {
+      NONE: ["DORMANT", "#1e294e", "#9eb0d4"],
+      FIRST_QUARTILE: ["TWILIGHT", "#2c346b", "#c7d2fe"],
+      SECOND_QUARTILE: ["STAR SKY", "#173c63", "#bae6fd"],
+      THIRD_QUARTILE: ["FIREFLY", "#134747", "#99f6e4"],
+      FOURTH_QUARTILE: ["SAKURA FLARE", "#5b2458", "#ffe4f2"],
+    },
+    motes: ["#bae6fd", "#93c5fd", "#99f6e4", "#ddd6fe", "#fbcfe8"]
+  },
+  light: {
+    slabTop: "#eef3fc", slabLeft: "#dfe8f7", slabRight: "#cfdcf0", slabStroke: "rgba(165,188,224,0.55)",
+    shadow: "rgba(180,195,224,0.34)",
+    label: "rgba(76,92,133,0.88)",
+    gridLine: "rgba(129,140,248,0.08)",
+    bevel: "rgba(255,255,255,0.68)",
+    hoverRim: "#1e2540",
+    prisms: {
+      NONE: ["#e4ebf8", "#d5dff2", "#c5d2ea"],
+      FIRST_QUARTILE: ["#a5b4fc", "#818cf8", "#6366f1"],
+      SECOND_QUARTILE: ["#7dd3fc", "#38bdf8", "#0284c7"],
+      THIRD_QUARTILE: ["#5eead4", "#2dd4bf", "#0d9488"],
+      FOURTH_QUARTILE: ["#fbcfe8", "#f472b6", "#c084fc"],
+    },
+    tiers: {
+      NONE: ["DORMANT", "#e2e8f0", "#475569"],
+      FIRST_QUARTILE: ["TWILIGHT", "#e0e7ff", "#4338ca"],
+      SECOND_QUARTILE: ["STAR SKY", "#e0f2fe", "#0369a1"],
+      THIRD_QUARTILE: ["FIREFLY", "#ccfbf1", "#0f766e"],
+      FOURTH_QUARTILE: ["SAKURA FLARE", "#fce7f3", "#be185d"],
+    },
+    motes: ["#60a5fa", "#818cf8", "#2dd4bf", "#c084fc", "#f472b6"]
+  }
+};
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+// Hydrate HUD metadata
+document.getElementById("id-name").textContent = METRICS.name || CONFIG.display_name || "Firefly";
+document.getElementById("id-handle").textContent = "@" + METRICS.username;
+document.getElementById("id-tagline").textContent = CONFIG.tagline || "Interactive 3D Firefly Terrain";
+document.getElementById("btn-github").href = "https://github.com/" + METRICS.username;
+document.getElementById("st-total").textContent = (METRICS.total_contributions || 0).toLocaleString();
+document.getElementById("st-peak").textContent = (METRICS.peak_day?.count || 0).toLocaleString();
+document.getElementById("st-active").textContent = (METRICS.active_days || 0) + "d";
+document.getElementById("st-streak").textContent = (METRICS.longest_streak || 0) + "d";
+document.getElementById("ins-synced").textContent = METRICS.generated_at || "—";
+
+if (METRICS.avatar_data_uri) {
+  const img = document.createElement("img");
+  img.src = METRICS.avatar_data_uri;
+  img.alt = METRICS.username;
+  document.getElementById("avatar-box").appendChild(img);
+}
+const chibiEl = document.getElementById("chibi-img");
+const bfEl = document.getElementById("bf-img");
+if (CHIBI_SRC) {
+  chibiEl.src = CHIBI_SRC;
+} else {
+  chibiEl.style.display = "none";
+}
+if (BF_SRC) {
+  bfEl.src = BF_SRC;
+} else {
+  bfEl.style.display = "none";
+}
+
+// Flatten 53x7 cells
+const weeks = (METRICS.weeks || []).slice(-53);
+const W_COUNT = weeks.length;
+const D_COUNT = 7;
+const peakCount = Math.max(METRICS.peak_day?.count || 1, 1);
+
+const cells = [];
+const monthStats = new Map();
+const monthAnchors = [];
+const seenMonths = new Set();
+
+weeks.forEach((w, wi) => {
+  const days = w.days || [];
+  const weekTotal = days.reduce((s, d) => s + (d.count || 0), 0);
+  if (days.length) {
+    const ref = days[days.length - 1].date;
+    const dt = new Date(ref + "T00:00:00Z");
+    const mk = dt.getUTCFullYear() + "-" + dt.getUTCMonth();
+    if (!seenMonths.has(mk)) {
+      seenMonths.add(mk);
+      monthAnchors.push({ wi, label: MONTHS[dt.getUTCMonth()], monthIdx: dt.getUTCMonth(), key: mk });
+    }
+  }
+  days.slice(0, 7).forEach((d, di) => {
+    const dt = new Date(d.date + "T00:00:00Z");
+    const mIdx = dt.getUTCMonth();
+    const mKey = dt.getUTCFullYear() + "-" + mIdx;
+    const prev = monthStats.get(mKey) || { total: 0, peak: 0, peakDate: "", label: MONTHS[mIdx], active: 0 };
+    prev.total += d.count;
+    if (d.count > 0) prev.active += 1;
+    if (d.count > prev.peak) { prev.peak = d.count; prev.peakDate = d.date; }
+    monthStats.set(mKey, prev);
+
+    const norm = d.count > 0 ? Math.log1p(d.count) / Math.log1p(Math.max(peakCount, 10)) : 0;
+    const baseH = d.count > 0 ? (0.45 + 3.6 * Math.pow(norm, 0.88)) : 0.14;
+    cells.push({
+      wi, di,
+      cx: wi - (W_COUNT - 1) / 2,
+      cz: di - (D_COUNT - 1) / 2,
+      date: d.date,
+      weekday: WEEKDAYS[dt.getUTCDay()],
+      count: d.count,
+      level: d.level || "NONE",
+      weekTotal,
+      monthKey: mKey,
+      baseH,
+      lift: 0
+    });
+  });
+});
+
+// Build Month Filter Bar
+const monthBar = document.getElementById("month-bar");
+let selectedMonth = "ALL";
+function addMonthBtn(key, label) {
+  const b = document.createElement("button");
+  b.className = "month-btn" + (key === "ALL" ? " active" : "");
+  b.textContent = label;
+  b.dataset.mkey = key;
+  b.onclick = () => {
+    selectedMonth = key;
+    document.querySelectorAll("#month-bar .month-btn").forEach(el => el.classList.toggle("active", el.dataset.mkey === key));
+    if (key !== "ALL") {
+      const st = monthStats.get(key);
+      if (st) {
+        updateInspector(st.label + " 月度聚焦", st.total.toLocaleString() + " contributions", `${st.active} 活跃日 · 单日峰值 ${st.peak} (${st.peakDate || "—"})`, "MONTH FOCUS");
+      }
+    } else if (!lockedCell) {
+      resetInspector();
+    }
+  };
+  monthBar.appendChild(b);
+}
+addMonthBtn("ALL", "ALL");
+monthAnchors.forEach(a => addMonthBtn(a.key, a.label));
+
+// Camera & Interaction State (default to SP Firefly Dark Starlight; one-click switch to Pearl Light)
+const state = {
+  theme: "dark",
+  yaw: 0.34,
+  pitch: 0.54,
+  targetYaw: 0.34,
+  targetPitch: 0.54,
+  zoom: 1.04,
+  targetZoom: 1.04,
+  heightScale: 1.12,
+  autoOrbit: false,
+  dragging: false,
+  lastX: 0,
+  lastY: 0,
+  dragDist: 0,
+  mouseX: -999,
+  mouseY: -999,
+  showChibi: true
+};
+
+let hoveredCell = null;
+let lockedCell = null;
+let renderedHits = []; // top-most first after sorting
+
+function applyTheme() {
+  document.body.classList.toggle("light", state.theme === "light");
+  document.getElementById("btn-theme").textContent = state.theme === "dark" ? "🌙 暗色" : "☀️ 亮色";
+}
+applyTheme();
+
+document.getElementById("btn-theme").onclick = () => {
+  state.theme = state.theme === "dark" ? "light" : "dark";
+  applyTheme();
+};
+document.getElementById("btn-chibi").onclick = (e) => {
+  state.showChibi = !state.showChibi;
+  e.currentTarget.classList.toggle("active", state.showChibi);
+  chibiEl.classList.toggle("hidden", !state.showChibi);
+  bfEl.classList.toggle("hidden", !state.showChibi);
+};
+document.getElementById("height-slider").oninput = (e) => {
+  state.heightScale = parseFloat(e.target.value);
+};
+document.querySelectorAll("[data-cam]").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("[data-cam]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const mode = btn.dataset.cam;
+    if (mode === "iso") { state.targetYaw = 0.34; state.targetPitch = 0.54; state.targetZoom = 1.04; }
+    if (mode === "top") { state.targetYaw = 0.04; state.targetPitch = 1.30; state.targetZoom = 0.98; }
+    if (mode === "low") { state.targetYaw = 0.48; state.targetPitch = 0.28; state.targetZoom = 1.16; }
+  };
+});
+const orbitBtn = document.getElementById("btn-orbit");
+orbitBtn.onclick = () => {
+  state.autoOrbit = !state.autoOrbit;
+  orbitBtn.classList.toggle("active", state.autoOrbit);
+};
+document.getElementById("btn-reset").onclick = () => {
+  state.targetYaw = 0.34; state.targetPitch = 0.54; state.targetZoom = 1.04;
+  state.heightScale = 1.12;
+  document.getElementById("height-slider").value = "1.12";
+  state.autoOrbit = false;
+  orbitBtn.classList.remove("active");
+  lockedCell = null;
+  document.getElementById("btn-unlock").style.display = "none";
+  resetInspector();
+};
+document.getElementById("btn-unlock").onclick = () => {
+  lockedCell = null;
+  document.getElementById("btn-unlock").style.display = "none";
+  resetInspector();
+};
+
+function updateInspector(dateStr, countStr, metaStr, kicker = "DAY INSPECTOR") {
+  document.getElementById("ins-kicker").textContent = kicker;
+  document.getElementById("ins-date").textContent = dateStr;
+  document.getElementById("ins-count").textContent = countStr;
+  document.getElementById("ins-meta").textContent = metaStr;
+}
+function resetInspector() {
+  document.getElementById("ins-kicker").textContent = "DAY INSPECTOR";
+  document.getElementById("ins-date").textContent = "悬停或点击任意晶柱查看详情";
+  document.getElementById("ins-count").textContent = (METRICS.total_contributions || 0).toLocaleString() + " total";
+  document.getElementById("ins-meta").textContent = "同步时间：" + (METRICS.generated_at || "—");
+}
+resetInspector();
+
+// Ambient floating Firefly motes
+const motes = Array.from({ length: 42 }, (_, i) => ({
+  x: Math.random(),
+  y: Math.random(),
+  r: 1.2 + Math.random() * 2.4,
+  vx: (Math.random() - 0.5) * 0.00018,
+  vy: -0.00012 - Math.random() * 0.00022,
+  phase: Math.random() * Math.PI * 2,
+  ci: i % 5
+}));
+
+// Canvas setup
+const canvas = document.getElementById("scene");
+const ctx = canvas.getContext("2d");
+let vw = 0, vh = 0, dpr = 1;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  vw = window.innerWidth;
+  vh = window.innerHeight;
+  canvas.width = Math.floor(vw * dpr);
+  canvas.height = Math.floor(vh * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+// Pointer controls
+canvas.addEventListener("pointerdown", (e) => {
+  state.dragging = true;
+  state.lastX = e.clientX;
+  state.lastY = e.clientY;
+  state.dragDist = 0;
+  state.autoOrbit = false;
+  orbitBtn.classList.remove("active");
+  canvas.classList.add("dragging");
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", (e) => {
+  state.mouseX = e.clientX;
+  state.mouseY = e.clientY;
+  if (state.dragging) {
+    const dx = e.clientX - state.lastX;
+    const dy = e.clientY - state.lastY;
+    state.lastX = e.clientX;
+    state.lastY = e.clientY;
+    state.dragDist += Math.hypot(dx, dy);
+    state.targetYaw += dx * 0.0065;
+    state.targetPitch = Math.max(0.24, Math.min(1.42, state.targetPitch + dy * 0.0055));
+  }
+});
+canvas.addEventListener("pointerup", (e) => {
+  if (state.dragging && state.dragDist < 6) {
+    // Click to lock / unlock hovered prism
+    if (hoveredCell) {
+      lockedCell = hoveredCell;
+      document.getElementById("btn-unlock").style.display = "inline-block";
+      const tier = PALETTES[state.theme].tiers[lockedCell.level]?.[0] || lockedCell.level;
+      updateInspector(
+        `${lockedCell.date} · ${lockedCell.weekday}`,
+        `${lockedCell.count} contributions`,
+        `当周累计 ${lockedCell.weekTotal} · 等级 ${tier}`,
+        "LOCKED WEEK"
+      );
+    } else if (lockedCell) {
+      lockedCell = null;
+      document.getElementById("btn-unlock").style.display = "none";
+      resetInspector();
+    }
+  }
+  state.dragging = false;
+  canvas.classList.remove("dragging");
+});
+canvas.addEventListener("pointerleave", () => {
+  state.mouseX = -999;
+  state.mouseY = -999;
+});
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const delta = e.deltaY > 0 ? -0.09 : 0.09;
+  state.targetZoom = Math.max(0.62, Math.min(2.25, state.targetZoom + delta));
+}, { passive: false });
+
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space") { e.preventDefault(); orbitBtn.click(); }
+  if (e.key === "r" || e.key === "R") document.getElementById("btn-reset").click();
+  if (e.key === "t" || e.key === "T") document.getElementById("btn-theme").click();
+  if (e.key === "Escape" && lockedCell) document.getElementById("btn-unlock").click();
+});
+
+// Right-handed 3D Projection: +rz points TOWARD the viewer (larger rz = closer, lower on screen)
+function project(x, y, z, cosY, sinY, cosP, sinP, scale, cx, cy) {
+  const rx = x * cosY - z * sinY;
+  const rz1 = x * sinY + z * cosY;
+  const ry = y * cosP - rz1 * sinP;
+  const rz = y * sinP + rz1 * cosP;
+  const persp = 1 / Math.max(0.45, 1 - rz * 0.0075);
+  return {
+    sx: cx + rx * scale * persp,
+    sy: cy - ry * scale * persp,
+    depth: rz
+  };
+}
+
+function pointInPoly(px, py, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i].sx, yi = pts[i].sy;
+    const xj = pts[j].sx, yj = pts[j].sy;
+    const intersect = ((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function drawPoly(pts, fill, stroke, lineWidth = 0.7) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0].sx, pts[0].sy);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+}
+
+const tooltip = document.getElementById("tooltip");
+
+function renderFrame(now) {
+  requestAnimationFrame(renderFrame);
+  const t = now * 0.001;
+  const pal = PALETTES[state.theme];
+
+  if (state.autoOrbit && !state.dragging) {
+    state.targetYaw += 0.0038;
+  }
+  state.yaw += (state.targetYaw - state.yaw) * 0.11;
+  state.pitch += (state.targetPitch - state.pitch) * 0.11;
+  state.zoom += (state.targetZoom - state.zoom) * 0.12;
+
+  ctx.clearRect(0, 0, vw, vh);
+
+  // Soft anime starlight aurora blooms + gentle twilight cloud mist
+  const g1 = ctx.createRadialGradient(vw * 0.45, vh * 0.42, 20, vw * 0.45, vh * 0.42, Math.max(vw, vh) * 0.50);
+  g1.addColorStop(0, state.theme === "dark" ? "rgba(125,211,252,0.14)" : "rgba(125,211,252,0.18)");
+  g1.addColorStop(0.50, state.theme === "dark" ? "rgba(196,181,253,0.09)" : "rgba(196,181,253,0.12)");
+  g1.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g1;
+  ctx.fillRect(0, 0, vw, vh);
+
+  const g2 = ctx.createRadialGradient(vw * 0.78, vh * 0.24, 10, vw * 0.78, vh * 0.24, Math.max(vw, vh) * 0.36);
+  g2.addColorStop(0, state.theme === "dark" ? "rgba(251,207,232,0.10)" : "rgba(249,168,212,0.15)");
+  g2.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, vw, vh);
+
+  // Twinkling anime 4-point star sparkles & soft bokeh firefly motes
+  for (const m of motes) {
+    m.x = (m.x + m.vx + 1) % 1;
+    m.y = (m.y + m.vy + 1) % 1;
+    const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.9 + m.phase));
+    const mx = m.x * vw, my = m.y * vh;
+    ctx.globalAlpha = pulse * (state.theme === "dark" ? 0.38 : 0.28);
+    ctx.fillStyle = pal.motes[m.ci];
+    ctx.beginPath();
+    ctx.arc(mx, my, m.r * 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    if (m.ci === 0 || m.ci === 4) {
+      // 4-point star twinkle
+      const sr = m.r * 2.4;
+      ctx.globalAlpha = pulse * 0.9;
+      ctx.fillStyle = state.theme === "dark" ? "#ffffff" : pal.motes[m.ci];
+      ctx.beginPath();
+      ctx.moveTo(mx, my - sr); ctx.lineTo(mx + sr * 0.22, my - sr * 0.22);
+      ctx.lineTo(mx + sr, my); ctx.lineTo(mx + sr * 0.22, my + sr * 0.22);
+      ctx.lineTo(mx, my + sr); ctx.lineTo(mx - sr * 0.22, my + sr * 0.22);
+      ctx.lineTo(mx - sr, my); ctx.lineTo(mx - sr * 0.22, my - sr * 0.22);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.globalAlpha = pulse * 0.88;
+      ctx.beginPath();
+      ctx.arc(mx, my, m.r * 0.95, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  const cosY = Math.cos(state.yaw), sinY = Math.sin(state.yaw);
+  const cosP = Math.cos(state.pitch), sinP = Math.sin(state.pitch);
+  const baseScale = Math.min(vw / 58, vh / 26) * state.zoom;
+  const cx = vw * 0.5;
+  const cy = vh * 0.54;
+
+  const P = (x, y, z) => project(x, y, z, cosY, sinY, cosP, sinP, baseScale, cx, cy);
+
+  // Draw floating isometric base platform slab
+  const sx0 = -W_COUNT / 2 - 0.5, sx1 = W_COUNT / 2 + 0.5;
+  const sz0 = -D_COUNT / 2 - 0.5, sz1 = D_COUNT / 2 + 0.5;
+  const slabH = -0.65;
+  const shPts = [P(sx0, slabH - 0.45, sz0), P(sx1, slabH - 0.45, sz0), P(sx1, slabH - 0.45, sz1), P(sx0, slabH - 0.45, sz1)];
+  drawPoly(shPts, pal.shadow, null);
+
+  const st0 = P(sx0, 0, sz0), st1 = P(sx1, 0, sz0), st2 = P(sx1, 0, sz1), st3 = P(sx0, 0, sz1);
+  const sb0 = P(sx0, slabH, sz0), sb1 = P(sx1, slabH, sz0), sb2 = P(sx1, slabH, sz1), sb3 = P(sx0, slabH, sz1);
+
+  // Draw back-to-front visible slab side walls (smaller depth = farther back, larger depth = closer front)
+  const slabSides = [
+    { pts: [st0, st1, sb1, sb0], depth: (st0.depth + st1.depth) / 2, col: pal.slabLeft },
+    { pts: [st1, st2, sb2, sb1], depth: (st1.depth + st2.depth) / 2, col: pal.slabRight },
+    { pts: [st2, st3, sb3, sb2], depth: (st2.depth + st3.depth) / 2, col: pal.slabLeft },
+    { pts: [st3, st0, sb0, sb3], depth: (st3.depth + st0.depth) / 2, col: pal.slabRight },
+  ].sort((a, b) => a.depth - b.depth);
+  slabSides.forEach(s => drawPoly(s.pts, s.col, null));
+  drawPoly([st0, st1, st2, st3], pal.slabTop, pal.slabStroke, 1.0);
+
+  // Sort prisms strictly back-to-front (smallest rz1 first -> largest rz1 last)
+  const drawList = cells.map(c => {
+    const rotZ = c.cx * sinY + c.cz * cosY;
+    return { c, depth: rotZ };
+  }).sort((a, b) => a.depth - b.depth);
+
+  // Viewer is at +Z in rotated space; a vertical face is visible iff its rotated normal nz > 0
+  const showPosX = sinY >= 0;
+  const showNegX = sinY < 0;
+  const showPosZ = cosY >= 0;
+  const showNegZ = cosY < 0;
+
+  const half = 0.41;
+  const newHits = [];
+
+  for (const item of drawList) {
+    const c = item.c;
+    const isHovered = hoveredCell === c;
+    const isLocked = lockedCell === c;
+    const inLockedWeek = lockedCell && lockedCell.wi === c.wi;
+    const monthDim = selectedMonth !== "ALL" && c.monthKey !== selectedMonth;
+
+    const targetLift = isHovered ? 0.34 : (isLocked ? 0.24 : 0);
+    c.lift += (targetLift - c.lift) * 0.22;
+
+    const h = (c.count > 0 ? c.baseH * state.heightScale : c.baseH) + c.lift;
+    const x0 = c.cx - half, x1 = c.cx + half;
+    const z0 = c.cz - half, z1 = c.cz + half;
+
+    const b0 = P(x0, 0, z0), b1 = P(x1, 0, z0), b2 = P(x1, 0, z1), b3 = P(x0, 0, z1);
+    const t0 = P(x0, h, z0), t1 = P(x1, h, z0), t2 = P(x1, h, z1), t3 = P(x0, h, z1);
+
+    const [colTop, colLeft, colRight] = pal.prisms[c.level] || pal.prisms.NONE;
+    ctx.globalAlpha = monthDim ? 0.22 : (lockedCell && !inLockedWeek ? 0.52 : 1.0);
+
+    const faces = [];
+    if (showNegZ) { const f = [t0, t1, b1, b0]; drawPoly(f, colLeft, null); faces.push(f); }
+    if (showPosZ) { const f = [t3, t2, b2, b3]; drawPoly(f, colLeft, null); faces.push(f); }
+    if (showPosX) { const f = [t1, t2, b2, b1]; drawPoly(f, colRight, null); faces.push(f); }
+    if (showNegX) { const f = [t0, t3, b3, b0]; drawPoly(f, colRight, null); faces.push(f); }
+
+    const topPoly = [t0, t1, t2, t3];
+    const strokeCol = (isHovered || isLocked) ? pal.hoverRim : (c.count > 0 ? pal.bevel : null);
+    drawPoly(topPoly, colTop, strokeCol, (isHovered || isLocked) ? 1.8 : 0.55);
+    faces.push(topPoly);
+
+    // Peak flare sparkle cap (soft sakura-pearl glow)
+    if (c.level === "FOURTH_QUARTILE" && !monthDim) {
+      const midX = (t0.sx + t2.sx) * 0.5;
+      const midY = (t0.sy + t2.sy) * 0.5;
+      const r = (4 + 2 * Math.sin(t * 2.6 + c.wi)) * state.zoom;
+      ctx.save();
+      ctx.globalAlpha = 0.52;
+      ctx.fillStyle = "#fbcfe8";
+      ctx.beginPath();
+      ctx.arc(midX, midY, r * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.96;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(midX, midY, r * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (!monthDim) {
+      newHits.push({ c, faces });
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // Draw floating month labels along the frontmost edge
+  ctx.font = `700 ${Math.max(9, Math.round(10 * Math.min(1.15, state.zoom)))}px ui-monospace, SFMono-Regular, Consolas, monospace`;
+  ctx.textAlign = "center";
+  ctx.fillStyle = pal.label;
+  const labelZ = showPosZ ? sz1 + 1.05 : sz0 - 1.05;
+  for (const a of monthAnchors) {
+    const pt = P(a.wi - (W_COUNT - 1) / 2, -0.2, labelZ);
+    ctx.fillText(a.label, pt.sx, pt.sy);
+  }
+
+  // Hit-test front-to-back (reverse of painter order)
+  renderedHits = newHits;
+  let found = null;
+  if (!state.dragging && state.mouseX > -500) {
+    for (let i = renderedHits.length - 1; i >= 0; i--) {
+      const h = renderedHits[i];
+      for (const poly of h.faces) {
+        if (pointInPoly(state.mouseX, state.mouseY, poly)) {
+          found = h.c;
+          break;
+        }
+      }
+      if (found) break;
+    }
+  }
+
+  if (found !== hoveredCell) {
+    hoveredCell = found;
+    canvas.classList.toggle("pointing", !!hoveredCell);
+    if (hoveredCell && !lockedCell) {
+      const tier = pal.tiers[hoveredCell.level]?.[0] || hoveredCell.level;
+      updateInspector(
+        `${hoveredCell.date} · ${hoveredCell.weekday}`,
+        `${hoveredCell.count} contributions`,
+        `当周累计 ${hoveredCell.weekTotal} · 等级 ${tier}`
+      );
+    } else if (!hoveredCell && !lockedCell && selectedMonth === "ALL") {
+      resetInspector();
+    }
+  }
+
+  if (hoveredCell && !state.dragging) {
+    const [tLabel, tBg, tFg] = pal.tiers[hoveredCell.level] || pal.tiers.NONE;
+    document.getElementById("tt-date").textContent = `${hoveredCell.date} · ${hoveredCell.weekday}`;
+    document.getElementById("tt-num").textContent = `${hoveredCell.count} commits`;
+    const tierEl = document.getElementById("tt-tier");
+    tierEl.textContent = tLabel;
+    tierEl.style.background = tBg;
+    tierEl.style.color = tFg;
+    document.getElementById("tt-sub").textContent = `当周累计：${hoveredCell.weekTotal} contributions`;
+
+    const tx = Math.min(vw - 210, Math.max(12, state.mouseX + 16));
+    const ty = Math.min(vh - 105, Math.max(12, state.mouseY - 78));
+    tooltip.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+    tooltip.classList.add("show");
+  } else {
+    tooltip.classList.remove("show");
+  }
+}
+
+requestAnimationFrame(renderFrame);
+</script>
+</body>
+</html>

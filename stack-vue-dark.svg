@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 78 26" width="78" height="26" role="img" aria-label="Vue">
+  <rect x="0.5" y="0.5" width="77" height="25" rx="13" fill="#151e3d" stroke="#3f5388" stroke-width="1"/>
+  <line x1="12" y1="0.8" x2="66" y2="0.8" stroke="#ffffff" stroke-opacity="0.22" stroke-width="0.9"/>
+  <circle cx="14" cy="13" r="5" fill="#2ef2a5" opacity="0.24"/>
+  <circle cx="14" cy="13" r="3" fill="#2ef2a5"/>
+  <text x="24" y="16.7" font-family="'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, monospace" font-size="10.5" font-weight="600" fill="#f8fafc">Vue</text>
+</svg>
